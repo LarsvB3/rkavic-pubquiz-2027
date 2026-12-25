@@ -84,7 +84,7 @@
       `<div class="rk-t-teller" style="--kleur:${S.kleurOk(r.kleur)}"><b>${esc(r.label)}</b><small>${esc(r.uitleg)}</small>
         <div><button data-act="stuur" data-a="${esc(b.act)}" data-w="${esc(r.id)}|-1" ${r.min ? '' : 'disabled'} aria-label="Eén minder">−</button><output>${esc(r.n)}</output>
         <button data-act="stuur" data-a="${esc(b.act)}" data-w="${esc(r.id)}|1" ${r.plus ? '' : 'disabled'} aria-label="Eén meer">+</button></div></div>`).join('');
-    if (b.b === 'invoer') return `<form class="rk-t-form" data-a="${esc(b.act)}"><input data-k="${esc(b.sleutel)}" name="w" ${b.getal ? 'inputmode="numeric" pattern="[0-9]*"' : ''} maxlength="120" autocomplete="off" placeholder="${esc(b.plek)}"><button class="rk-t-knop rk-t-hoofd">${esc(b.label || 'Versturen')}</button></form>`;
+    if (b.b === 'invoer') return `<form class="rk-t-form" data-a="${esc(b.act)}"><input data-k="${esc(b.sleutel)}" name="w" ${b.getal ? 'inputmode="numeric" pattern="[0-9]*"' : ''} maxlength="120" autocomplete="off" placeholder="${esc(b.plek)}" aria-label="${esc(b.plek)}"><button class="rk-t-knop rk-t-hoofd">${esc(b.label || 'Versturen')}</button></form>`;
     if (b.b === 'buzzer') return `<button class="rk-t-buzzer" data-act="buzz" ${b.aan ? '' : 'disabled'}>${b.aan ? 'DRUK!' : 'Gedrukt!'}</button>`;
     if (b.b === 'mensen') return `<div class="rk-t-mensen">${b.mensen.map(s => `<span>${S.avatar(s)}<small>${esc(s.naam)}</small></span>`).join('')}</div>`;
     if (b.b === 'stand') return `<ol class="rk-t-stand">${b.teams.map(t => `<li style="--kleur:${S.kleurOk(t.kleur)}"><b>${esc(t.naam)}</b><span>${esc(t.m)} m</span></li>`).join('')}</ol>`;
@@ -95,20 +95,23 @@
   function maakHtml() {
     const t = toast ? `<div class="rk-t-toast" role="status">${esc(toast)}</div>` : '';
     if (!code) return `<main class="rk-t-mid">${S.embleem()}<h1>Doe mee</h1><p>Scan de QR-code op de tv of vul de spelcode in.</p>
-      <form class="rk-t-form" data-code="1"><input name="w" data-k="code" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="Spelcode"><button class="rk-t-knop rk-t-hoofd">Meedoen</button></form></main>${t}`;
+      <form class="rk-t-form" data-code="1"><input name="w" data-k="code" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="Spelcode" aria-label="Spelcode"><button class="rk-t-knop rk-t-hoofd">Meedoen</button></form></main>${t}`;
     if (!beeld) return `<main class="rk-t-mid">${S.embleem()}<div class="rk-t-bal">${S.icoon('voetbal')}</div><h1>Verbinden met de tv…</h1><p>Lukt het niet? Kijk of je op dezelfde wifi zit als de laptop.</p></main>${t}`;
     const lijn = open ? '' : '<div class="rk-t-weg">Verbinding kwijt. Ik probeer het opnieuw…</div>';
     const test = beeld.test ? '<div class="rk-t-test">Testmodus</div>' : '';
     if (!beeld.ik && !beeld.leider) return `${lijn}${test}<main><h1>Wie ben jij?</h1>
-      <div class="rk-t-namen">${beeld.spelers.map(s => `<button data-act="kies" data-w="${esc(s.id)}" class="${s.bezet ? 'rk-t-bezet' : ''}" ${s.bezet === 2 ? 'disabled' : ''}>${S.avatar(s)}<span>${esc(s.naam)}</span></button>`).join('') || '<p>Er staan nog geen spelers in het spel.</p>'}</div>
-      ${pinOpen ? `<form class="rk-t-form" data-pin="1"><input name="w" data-k="pin" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Pincode spelleider"><button class="rk-t-knop rk-t-hoofd">Inloggen</button></form>`
+      <div class="rk-t-namen">${beeld.spelers.map(s => `<button data-act="kies" data-w="${esc(s.id)}" class="${s.bezet ? 'rk-t-bezet' : ''}" ${s.bezet === 2 ? 'disabled' : ''}>${S.avatar(s)}${s.bezet ? '<em>Gekozen</em>' : ''}<span>${esc(s.naam)}</span></button>`).join('') || '<p>Er staan nog geen spelers in het spel.</p>'}</div>
+      ${pinOpen ? `<form class="rk-t-form" data-pin="1"><input name="w" data-k="pin" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Pincode spelleider" aria-label="Pincode spelleider"><button class="rk-t-knop rk-t-hoofd">Inloggen</button></form>`
         : '<button class="rk-t-link" data-act="pin">Ik ben de spelleider</button>'}</main>${t}`;
     const ik = beeld.ik, s = beeld.scherm || {};
     const kop = beeld.leider ? '<header class="rk-t-kop"><b>Spelleider</b><button class="rk-t-link" data-act="uit">Stoppen</button></header>'
       : `<header class="rk-t-kop" style="--kleur:${ik.team ? S.kleurOk(ik.team.kleur) : '#8899aa'}">${S.avatar(ik)}<div><b>${esc(ik.naam)}</b><small>${ik.team ? esc(ik.team.naam) : 'Nog geen team'}</small></div>${S.embleem()}</header>`;
     const drink = ik && !beeld.familie && !s.drinkvraag ? `<button class="rk-t-link" data-act="drink" data-w="${ik.drinkt ? 0 : 1}">${ik.drinkt ? 'Je drinkt mee. Stoppen met drinken?' : 'Je drinkt niet mee. Toch meedoen?'}</button>` : '';
     const vraag = s.drinkvraag ? `<div class="rk-t-knoppen"><button class="rk-t-knop rk-t-hoofd" data-act="drink" data-w="1">Ja, ik drink mee</button><button class="rk-t-knop" data-act="drink" data-w="0">Nee, ik drink niet</button></div>` : '';
-    return `${S.wolven('rk-t-achter')}${kop}${lijn}${test}<main>${s.kop ? `<h1>${esc(s.kop)}</h1>` : ''}${s.tekst ? `<p class="rk-t-tekst">${esc(s.tekst)}</p>` : ''}${vraag}${(s.blokken || []).map(blok).join('')}</main>${drink}${t}`;
+    // Niets te doen? Dan je eigen voetbalplaatje, in de kleur van je team.
+    const wacht = ik && !s.drinkvraag && (s.blokken || []).every(b => b.b === 'mensen');
+    const kaart = wacht ? `<div class="rk-t-kaart" style="--kleur:${ik.team ? S.kleurOk(ik.team.kleur) : '#ffffff'}">${S.avatar(ik)}<b>${esc(ik.naam)}</b><span>${ik.team ? esc(ik.team.naam) : 'Wacht op de loting'}</span></div>` : '';
+    return `${S.wolven('rk-t-achter')}${kop}${lijn}${test}<main>${s.kop ? `<h1>${esc(s.kop)}</h1>` : ''}${s.tekst ? `<p class="rk-t-tekst">${esc(s.tekst)}</p>` : ''}${kaart}${vraag}${(s.blokken || []).map(blok).join('')}</main>${drink}${t}`;
   }
 
   /* Alleen opnieuw tekenen als er echt iets verandert; wat je typt blijft staan. */
@@ -132,6 +135,7 @@
     const k = e.target.closest('[data-act]');
     if (!k || k.disabled) return;
     const a = k.dataset.act, w = k.dataset.w;
+    if (a === 'stuur' && navigator.vibrate) navigator.vibrate(15);
     if (a === 'stuur') zend({ t: 'act', act: k.dataset.a, w });
     else if (a === 'kies') {
       if (!k.classList.contains('rk-t-bezet') || confirm('Deze naam is al gekozen op een andere telefoon. Ben jij dit echt?')) zend({ t: 'kies', sp: w });

@@ -62,14 +62,26 @@
       g.innerHTML = `<ellipse rx="34" ry="9" fill="#000" opacity=".3"/><g class="lijf">${S.figuur(t)}</g><g class="label" transform="translate(0 -186)"><rect x="${-b / 2}" y="-18" width="${b}" height="32" rx="7" fill="#17120e"/><path d="M${-b / 2 + 7}-18h5v32h-5a7 7 0 0 1-7-7v-18a7 7 0 0 1 7-7z" fill="${S.kleurOk(t.kleur)}"/><text class="t" x="5" y="6" text-anchor="middle" font-size="22" font-weight="700" fill="#fff"></text></g>`;
       laag.appendChild(g);
       const d = diepte(i, teams.length);
-      P[t.id] = { t, naam, g, lijf: g.querySelector('.lijf'), tx: g.querySelector('.t'), thuis: d, d, m: 0, op: 0, rot: 0, plat: 1, dx: 0 };
+      P[t.id] = { t, naam, g, b, label: g.querySelector('.label'), lijf: g.querySelector('.lijf'), tx: g.querySelector('.t'), thuis: d, d, m: 0, op: 0, rot: 0, plat: 1, dx: 0 };
     });
     const zet = p => {
       const q = punt(p.m, p.d), s = schaal(p.d);
       p.g.setAttribute('transform', `translate(${q.x.toFixed(1)} ${q.y.toFixed(1)}) scale(${s.toFixed(3)})`);
       p.lijf.setAttribute('transform', `translate(${p.dx.toFixed(1)} ${(-p.op).toFixed(1)}) rotate(${p.rot.toFixed(1)}) scale(1 ${p.plat.toFixed(3)})`);
       p.tx.textContent = `${p.naam} ${p.echt == null ? Math.round(Math.min(p.m, 100)) : p.echt} m`;
+      naambordjes();
     };
+    /* Naambordjes mogen elkaar niet bedekken: het achterste bordje schuift omhoog. */
+    function naambordjes() {
+      const staat = [];
+      for (const p of Object.values(P).sort((a, b) => b.d - a.d)) {
+        const q = punt(p.m, p.d), s = schaal(p.d), h = 32 * s, w = p.b * s;
+        let y = q.y - 186 * s;
+        for (const v of staat) if (Math.abs(v.x - q.x) < (v.w + w) / 2 + 4 && Math.abs(v.y - y) < (v.h + h) / 2 + 3) y = v.y - (v.h + h) / 2 - 4;
+        staat.push({ x: q.x, y, w, h });
+        p.label.setAttribute('transform', `translate(0 ${((y - q.y) / s).toFixed(1)})`);
+      }
+    }
     const tween = (ms, fn) => new Promise(ok => {
       const t0 = performance.now();
       (function stap() {

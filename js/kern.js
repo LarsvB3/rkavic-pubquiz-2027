@@ -15,8 +15,12 @@
     window.scrollTo(0, 0);
   };
   S.args = () => S.stand.scherm.args;
+  let vorigScherm = '';
   S.teken = () => {
     document.body.className = S.view.poster && S.view.poster() ? 'rk-isposter' : '';
+    // Alleen een echt nieuw scherm komt met beweging binnen, niet elke kleine wijziging.
+    const r = S.stand.ronde, sleutel = [S.view.naam, S.args().dia, r && S.view.naam === 'ronde' ? r.fase + (r.data && r.data.stap) : ''].join('|');
+    $('rk-scherm').classList.toggle('rk-nieuw', sleutel !== vorigScherm); vorigScherm = sleutel;
     $('rk-scherm').innerHTML = S.view.render();
     S.kop();
     if (S.view.na) S.view.na();
