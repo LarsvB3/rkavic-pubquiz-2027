@@ -1,0 +1,387 @@
+"""Tests met Playwright. Start eerst hulp/testserver.py.
+
+Gebruik: python hulp/test.py telefoons|dertig|opslag [map voor schermafbeeldingen]
+"""
+import io
+import json
+import math
+import pathlib
+import struct
+import sys
+import time
+import wave
+
+from playwright.sync_api import sync_playwright
+
+BASIS = "http://localhost:8123/"
+Q = "?peerhost=localhost&peerport=8123&peersecure=0"
+UIT = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else "schermen")
+UIT.mkdir(parents=True, exist_ok=True)
+fouten = []
+
+
+def ok(naam, x, extra=""):
+    print(("ok    " if x else "FOUT  ") + naam, extra if not x else "")
+    if not x:
+        fouten.append(naam)
+
+
+def luister(page, wie):
+    page.on("pageerror", lambda e: (fouten.append(f"{wie}: {e}"), print("FOUT  pagina", wie, e)))
+    page.on("console", lambda m: m.type == "error" and (fouten.append(f"{wie}: {m.text}"), print("FOUT  console", wie, m.text, m.location)))
+
+
+def host(b, w=1920, h=1080):
+    c = b.new_context(viewport={"width": w, "height": h}, accept_downloads=True)
+    c.set_default_timeout(12000)
+    p = c.new_page()
+    luister(p, "host")
+    p.goto(BASIS + "index.html" + Q)
+    p.wait_for_function("SPEL.net.status==='open'")
+    return p
+
+
+def foto(b, naam, p):
+    p.screenshot(path=str(UIT / f"{naam}.png"))
+
+
+def past(p, naam):
+    r = p.evaluate("""()=>{const s=document.querySelector('#rk-scherm').getBoundingClientRect();
+      return {b:document.documentElement.scrollWidth-innerWidth, h:document.documentElement.scrollHeight-innerHeight}}""")
+    ok(f"past op het scherm: {naam}", r["b"] <= 1 and r["h"] <= 1, r)
+
+
+def png(p, kleur):
+    return bytes(p.evaluate("""async k=>{const c=document.createElement('canvas');c.width=500;c.height=700;const x=c.getContext('2d');
+      x.fillStyle=k;x.beginPath();x.arc(250,180,150,0,7);x.fill();x.fillRect(120,320,260,380);
+      return [...new Uint8Array(await (await new Promise(r=>c.toBlob(r))).arrayBuffer())]}""", kleur))
+
+
+def wav(sec, f=440):
+    b = io.BytesIO()
+    w = wave.open(b, "wb")
+    w.setnchannels(1), w.setsampwidth(2), w.setframerate(8000)
+    w.writeframes(b"".join(struct.pack("<h", int(6000 * math.sin(i * f * 6.283 / 8000))) for i in range(int(8000 * sec))))
+    w.close()
+    return b.getvalue()
+
+
+def telefoons(pw, b):
+    h = host(b)
+    h.keyboard.press("v")
+    h.fill("#rk-namen", "\n".join(f"Speler {i}" for i in range(1, 16)))
+    h.click("text=Namen opslaan")
+    for i in range(3):
+        h.locator(".rk-spelerlijst input[type=file]").nth(i).set_input_files({"name": "a.png", "mimeType": "image/png", "buffer": png(h, ["#e33", "#3c3", "#36f"][i])})
+        h.wait_for_function(f"document.querySelectorAll('.rk-spelerlijst img').length==={i + 1}")
+    foto(b, "voorbereiden-spelers", h)
+    pin = h.evaluate("SPEL.inhoud.instellingen.pin")
+    url = h.evaluate("SPEL.net.adres()")
+    h.keyboard.press("Escape")
+    ip = {k: v for k, v in pw.devices["iPhone 13"].items() if k != "default_browser_type"}
+    tel = []
+    for i in range(16):
+        c = b.new_context(**ip)
+        c.set_default_timeout(12000)
+        p = c.new_page()
+        luister(p, f"tel{i + 1}")
+        p.on("dialog", lambda d: d.accept())
+        p.goto(url, wait_until="commit")
+        tel.append(p)
+    for i, p in enumerate(tel[:15]):
+        p.click(f"[data-act=kies]:has(span:text-is('Speler {i + 1}'))")
+        if i == 0:
+            p.wait_for_selector("text=Drink je vanavond mee?")
+            foto(b, "tel-drinkvraag", p)
+        p.click("text=Ja, ik drink mee" if i % 2 == 0 else "text=Nee, ik drink niet")
+    lp = tel[15]
+    lp.wait_for_function("document.querySelectorAll('.rk-t-bezet').length===15")
+    lp.wait_for_function("document.querySelectorAll('.rk-t-namen img').length===3")
+    foto(b, "tel-namen", lp)
+    ok("bezette namen staan uit", lp.locator(".rk-t-bezet:disabled").count() == 15)
+    lp.click("text=Ik ben de spelleider")
+    lp.fill("input", "0")
+    lp.click("text=Inloggen")
+    lp.wait_for_selector("text=Die pincode klopt niet")
+    lp.fill("input", pin)
+    lp.click("text=Inloggen")
+    lp.wait_for_selector("header:has-text('Spelleider')")
+    ok("16 telefoons verbonden", h.evaluate("SPEL.net.verbonden()") == 16)
+    ok("8 drinkers", h.evaluate("SPEL.inhoud.spelers.filter(s=>SPEL.drinkt(s.id)).length") == 8)
+
+    # loten met de spatiebalk en de telefoon van de spelleider
+    h.keyboard.press("l")
+    past(h, "loten met 15, volle bank")
+    h.keyboard.press(" ")
+    h.wait_for_timeout(700)
+    foto(b, "loten-bezig", h)
+    h.wait_for_function("SPEL.bank().length===14")
+    lp.click("text=Verder")
+    h.wait_for_function("SPEL.bank().length===13")
+    h.wait_for_timeout(1000)
+    h.keyboard.press("a")
+    v = h.evaluate("SPEL.inhoud.teams.map(t=>[SPEL.leden(t.id).length,SPEL.drinkers(t.id).length])")
+    ok("teams van 5, drinkers eerlijk", sorted(v) == [[5, 2], [5, 3], [5, 3]], v)
+    h.wait_for_timeout(200)
+    past(h, "loten met 15, klaar")
+    foto(b, "loten-klaar", h)
+    tel[0].wait_for_selector(".rk-t-mensen")
+    h.keyboard.press(" ")
+
+    # ronde
+    h.keyboard.press("1")
+    h.wait_for_selector(".rk-intro")
+    foto(b, "intro", h)
+    h.keyboard.press(" ")
+    drie = h.evaluate("SPEL.inhoud.teams.filter(t=>SPEL.drinkers(t.id).length===3).map(t=>t.id)")
+    twee = h.evaluate("SPEL.inhoud.teams.find(t=>SPEL.drinkers(t.id).length===2).id")
+    w, ander = drie
+    for t, n in ((w, 5), (w, 5), (ander, 5), (ander, 1), (twee, 1)):
+        h.click(f"[data-act=hp][data-w='{t}|{n}']")
+    h.reload()
+    h.wait_for_selector(".rk-hand")
+    ok("stand blijft na vernieuwen", h.evaluate(f"SPEL.totaal('{w}')") == 10)
+    h.wait_for_function("SPEL.net.verbonden()===16", timeout=40000)
+    ok("alle telefoons terug na vernieuwen", True)
+    h.keyboard.press(" ")
+    h.wait_for_selector("#rk-moment.rk-aan")
+    h.wait_for_timeout(500)
+    foto(b, "moment", h)
+    h.keyboard.press(" ")
+    h.wait_for_timeout(200)
+    foto(b, "uitslag", h)
+    h.keyboard.press(" ")
+    h.wait_for_timeout(700)
+    h.wait_for_function(f"SPEL.stand.veld['{w}']===10", timeout=30000)
+    h.keyboard.press(" ")
+    h.wait_for_selector("#rk-moment.rk-pech.rk-aan")
+    h.keyboard.press(" ")
+    bed = int(h.evaluate(f"SPEL.bediener('{w}').naam").split()[1]) - 1
+    B = tel[bed]
+    B.wait_for_selector(".rk-t-teller")
+    plus = B.locator(f".rk-t-teller button[data-w='{twee}|1']")
+    plus.click()
+    h.wait_for_function(f"SPEL.adtOntvangt(SPEL.stand.ronde.adt,'{twee}')===2")
+    B.wait_for_function(f"document.querySelector(\"button[data-w='{twee}|1']\").disabled")
+    ok("team met 2 drinkers krijgt er maximaal 2", True)
+    foto(b, "tel-adtjes", B)
+    for n in (1, 2):
+        B.click(f".rk-t-teller button[data-w='{ander}|1']")
+        h.wait_for_function(f"SPEL.adtOntvangt(SPEL.stand.ronde.adt,'{ander}')==={n}")
+    B.wait_for_selector("text=Nog 0 over")
+    foto(b, "adtjes", h)
+    # loskoppelen midden in de ronde
+    h.keyboard.press("t")
+    h.wait_for_timeout(200)
+    foto(b, "telefoonvenster", h)
+    h.click(".rk-telrij:has(b:text-is('Speler 2')) [data-act=los]")
+    tel[1].wait_for_selector("text=Wie ben jij?")
+    ok("loskoppelen laat de ronde staan", h.evaluate("SPEL.stand.ronde.fase") == "adt")
+    tel[1].click("[data-act=kies]:has(span:text-is('Speler 2'))")
+    tel[1].wait_for_selector(".rk-t-kop:has-text('Speler 2')")
+    ok("drinkkeuze blijft bewaard", h.evaluate("SPEL.stand.drinkers[SPEL.inhoud.spelers[1].id]") is False)
+    h.keyboard.press("Escape")
+    h.keyboard.press(" ")
+    tel[0].wait_for_function("/nemen|goed weg/.test(document.querySelector('h1').textContent)")
+    h.keyboard.press(" ")
+    h.wait_for_selector(".rk-start")
+    ok("ronde is klaar", h.evaluate("SPEL.stand.klaar.join()") == "categorie")
+
+    # buzzers
+    h.keyboard.press("b")
+    for p in tel[:3]:
+        p.wait_for_selector(".rk-t-buzzer")
+    foto(b, "tel-buzzer", tel[0])
+    # speler 2 drukte eerder, maar het bericht van speler 1 komt eerst aan
+    h.evaluate("""()=>{const n=SPEL.nu(),s=SPEL.inhoud.spelers;SPEL.buzz.sinds=n-500;SPEL.buzz.druk(s[0],n-20);SPEL.buzz.druk(s[1],n-60)}""")
+    h.wait_for_selector("text=Speler 2 was het snelst!")
+    h.keyboard.press(" ")
+    tel[2].wait_for_selector(".rk-t-buzzer:enabled")
+    tel[2].locator(".rk-t-buzzer").dispatch_event("pointerdown")
+    h.wait_for_selector("text=Speler 3 was het snelst!")
+    ok("buzzers werken en de vroegste druk wint", True)
+    # telefoon vernieuwen
+    tel[2].reload()
+    tel[2].wait_for_selector(".rk-t-kop:has-text('Speler 3')")
+    ok("telefoon blijft gekoppeld na vernieuwen", True)
+
+
+def dertig(pw, b):
+    h = host(b)
+    h.click("text=Test met 30")
+    h.wait_for_selector(".rk-merk i")
+    past(h, "start")
+    h.keyboard.press("u")
+    for i in range(7):
+        h.wait_for_timeout(2600 if i == 1 else 250)
+        foto(b, f"uitleg-{i + 1}", h)
+        past(h, f"uitleg {i + 1}")
+        if h.locator(".rk-loten").count():
+            h.keyboard.press("a")
+            h.wait_for_timeout(200)
+            foto(b, "uitleg-loten-30", h)
+            past(h, "loten met 30")
+        h.keyboard.press("ArrowRight")
+    h.wait_for_selector(".rk-start")
+    ids = h.evaluate("SPEL.inhoud.teams.map(t=>t.id)")
+    rondes = [((0, 20), (1, 12), (2, 16)), ((0, 10), (1, 25), (2, 16)), ((0, 20), (1, 5), (2, 12)), ((0, 60), (1, 30), (2, 20)), ((0, 5), (1, 25), (2, -8))]
+    for nr, r in enumerate(rondes):
+        h.keyboard.press(str(nr + 1))
+        h.keyboard.press(" ")
+        for t, n in r:
+            h.evaluate(f"SPEL.boek({{team:'{ids[t]}',punten:{n},spel:SPEL.stand.ronde.id,reden:'test'}})")
+        if nr == 3:
+            ok("grens voor de finale", h.evaluate(f"SPEL.totaal('{ids[0]}')") == 83)
+        h.keyboard.press(" ")
+        h.wait_for_timeout(250)
+        if nr == 0:
+            foto(b, "moment-30", h)
+        h.keyboard.press(" ")
+        past(h, f"uitslag {nr + 1}")
+        h.keyboard.press(" ")
+        if nr == 1:
+            for k in range(40):
+                h.wait_for_timeout(120)
+                if h.locator(".rk-knal path").count():
+                    foto(b, "inhalen", h)
+                    break
+            ok("inhaalactie op het veld", k < 39)
+        else:
+            h.wait_for_timeout(650)
+            h.keyboard.press(" ")   # versnellen
+        doel = json.dumps(h.evaluate("Object.fromEntries(SPEL.inhoud.teams.map(t=>[t.id,SPEL.totaal(t.id)]))"))
+        h.wait_for_function(f"(d=>Object.keys(d).every(k=>SPEL.stand.veld[k]===d[k]))({doel})", timeout=30000)
+        h.wait_for_timeout(150)
+        if nr == 2:
+            foto(b, "veld", h)
+        h.keyboard.press(" ")
+        h.wait_for_timeout(150)
+        h.keyboard.press(" ")
+        past(h, f"adtjes {nr + 1}")
+        if nr == 0:
+            foto(b, "adtjes-30", h)
+        h.keyboard.press(" ")
+        h.keyboard.press(" ")
+    h.wait_for_selector(".rk-eind")
+    past(h, "eindstand")
+    h.wait_for_selector("#rk-moment.rk-aan", timeout=20000)
+    h.keyboard.press(" ")
+    h.wait_for_timeout(300)
+    foto(b, "eindstand", h)
+    h.keyboard.press(" ")
+    foto(b, "start-30", h)
+    ok("test bewaart niets", h.evaluate("JSON.parse(localStorage['rkpq27.stand.'+SPEL.variant]).boek.length") == 0)
+    h.click("text=Testmodus stoppen")
+    ok("echte spel terug", h.evaluate("!SPEL.test && SPEL.inhoud.spelers.length===0"))
+    h.set_viewport_size({"width": 1366, "height": 768})
+    h.click("text=Test met 30")
+    h.keyboard.press("l")
+    h.keyboard.press("a")
+    h.wait_for_timeout(200)
+    past(h, "loten met 30 op een kleine laptop")
+    foto(b, "loten-klein", h)
+
+
+def opslag(pw, b):
+    h = host(b)
+    r = h.evaluate("""()=>{const S=SPEL,o={};
+      S.inhoud.spelers=Array.from({length:9},(_,i)=>({id:'s'+i,naam:'N'+i,foto:null}));
+      S.bewaarInhoud(); const [a,c,d]=S.inhoud.teams.map(t=>t.id);
+      S.stand.verdeling={[a]:['s0','s1','s2'],[c]:['s3','s4','s5'],[d]:['s6','s7','s8']};
+      for(const i of [0,1,2,3,4,6]) S.stand.drinkers['s'+i]=true;   // 3, 2 en 1 drinkers
+      const P=(x,y,z)=>[{t:S.team(a),p:x},{t:S.team(c),p:y},{t:S.team(d),p:z}].sort((q,w)=>w.p-q.p);
+      let A=S.adtStart(P(9,5,1)); o.uit=A.uit[a]; o.moet=A.moet[d];
+      o.vol=S.adtGeef(A,a,d,1); o.g=[1,1,1].map(()=>S.adtGeef(A,a,c,1)); o.zelf=S.adtGeef(A,a,a,1); o.min=S.adtGeef(A,a,c,-1);
+      A=S.adtStart(P(5,5,5)); o.gelijk=Object.keys(A.uit).length+Object.keys(A.moet).length;
+      S.boek({team:a,punten:-4}); o.nul=S.totaal(a);
+      // migratie
+      S.VERSIE=2; S.MIGRATIES[1]=i=>{i.lijsten.voetbal=S.vervangVoorbeeld(i.lijsten.voetbal,['Oud A | x','Oud B | y'],['Nieuw A | x']);return i;};
+      const id=S.maakVariant('Oud',Object.assign(S.nieuweInhoud(),{versie:1})); const k='rkpq27.inhoud.'+id, oud=JSON.parse(localStorage[k]);
+      oud.lijsten.voetbal='Oud A | x\\nEigen vraag | z\\nOud B | y aangepast'; oud.spelers=[{id:'p',naam:'Piet'}]; delete oud.gespeeld; localStorage[k]=JSON.stringify(oud);
+      localStorage['rkpq27.stand.'+id]=JSON.stringify({boek:[{id:'q',team:a,punten:7}],ronde:{id:'voetbal',fase:'spel',data:{x:1}}});
+      const hier=S.variant; S.laadVariant(id);
+      o.lijst=S.inhoud.lijsten.voetbal; o.versie=S.inhoud.versie; o.kopie=!!localStorage['rkpq27.oud.'+id+'.v1']; o.punten=S.totaal(a); o.ronde=S.stand.ronde.data.x; o.speler=S.inhoud.spelers[0].naam;
+      S.laadVariant(hier); return o;}""")
+    ok("adtjes: winnaar met 3 drinkers deelt 3 uit", r["uit"] == 3, r)
+    ok("adtjes: vol team kan niets meer krijgen", r["vol"] is False and r["moet"] == 1, r)
+    ok("adtjes: maximaal 2 naar team met 2 drinkers", r["g"] == [True, True, False], r)
+    ok("adtjes: niet aan jezelf, wel terugnemen, gelijk is niets", r["zelf"] is False and r["min"] and r["gelijk"] == 0, r)
+    ok("nooit onder nul", r["nul"] == 0, r)
+    ok("migratie houdt eigen regels en stand", r["lijst"] == "Eigen vraag | z\nOud B | y aangepast\nNieuw A | x" and r["versie"] == 2 and r["kopie"] and r["punten"] == 7 and r["ronde"] == 1 and r["speler"] == "Piet", r)
+
+    h.reload()
+    h.wait_for_function("SPEL.net.status==='open'")
+    h.evaluate("SPEL.stand.boek=[];SPEL.inhoud.versie=SPEL.VERSIE;SPEL.bewaarInhoud();SPEL.bewaar()")  # de proefmigratie zette versie 2
+    h.keyboard.press("v")
+    h.locator(".rk-spelerlijst input[type=file]").first.set_input_files({"name": "a.png", "mimeType": "image/png", "buffer": png(h, "#e33")})
+    h.wait_for_selector(".rk-spelerlijst img")
+    h.click("[data-act=tab][data-w=geluid]")
+    inp = h.locator("input[type=file][data-w=goed]")
+    inp.set_input_files([{"name": f"lied{i}.wav", "mimeType": "audio/wav", "buffer": wav(6, 300 + 100 * i)} for i in (1, 2)])
+    h.wait_for_function("document.querySelectorAll('.rk-nummer').length===2")
+    v = h.locator("[data-change=mVeld]").first
+    v.fill("0:02"), v.blur()
+    foto(b, "geluid", h)
+    r = h.evaluate("""async()=>{const S=SPEL,o={},A=[];const O=window.Audio;window.Audio=function(u){const a=new O(u);A.push(a);return a};
+      o.duur=await S.muziek.speel('goed'); await S.wacht(400); o.t=A[0].currentTime; o.speelt=!A[0].paused;
+      await S.muziek.speel('goed'); o.eersteStil=A[0].paused; o.beurt=S.stand.muziekBeurt.goed;
+      S.muziek.stop(300); await S.wacht(600); o.stil=A[1].paused;
+      const p=S.moment({soort:'goed',titel:'x',tekst:'y'}); S.moment({soort:'pech',titel:'tweede',tekst:'y'}); await S.wacht(300); S.moment.sluit(); await p;
+      o.rij=document.querySelector('#rk-moment h1').textContent; S.timer.start({duur:1}); o.dicht=!S.moment.bezig(); await S.wacht(1300); o.timer=S.timer.loopt;
+      await S.muziek.speel('goed'); S.geluid.zet(false); o.uit=A.every(a=>a.paused); S.geluid.zet(true); return o}""")
+    ok("muziek speelt vanaf het beginpunt", r["speelt"] and r["t"] > 2.1 and abs(r["duur"] - 4) < .1, r)
+    ok("om de beurt, en stopt echt", r["eersteStil"] and r["beurt"] == 2 and r["stil"] and r["uit"], r)
+    ok("momenten in de rij, timer sluit ze", r["rij"] == "tweede" and r["dicht"] and not r["timer"], r)
+
+    h.evaluate("SPEL.inhoud.lijsten.team='Wie is <b>x</b>?';SPEL.bewaarInhoud();SPEL.boek({team:SPEL.inhoud.teams[0].id,punten:5})")
+    h.click("[data-act=tab][data-w=backup]")
+    with h.expect_download() as d:
+        h.click("text=Back-up downloaden")
+    pad = UIT / "backup.json"
+    d.value.save_as(str(pad))
+    bk = json.loads(pad.read_text(encoding="utf-8"))
+    ok("back-up heeft foto en muziek, geen punten", len(bk["media"]) == 3 and "boek" not in bk["inhoud"], list(bk))
+    n = h.evaluate("SPEL.varianten().length")
+    h.locator("input[type=file]").set_input_files(str(pad))
+    h.wait_for_function(f"SPEL.varianten().length==={n + 1}")
+    h.wait_for_function("SPEL.view&&SPEL.view.naam==='start'")
+    ok("terugzetten overschrijft niets", h.evaluate("SPEL.inhoud.muziek.goed[0].begin===2&&SPEL.inhoud.lijsten.team.includes('<b>')&&SPEL.stand.boek.length===0"))
+    # muziek die een andere variant nog gebruikt, blijft
+    h.keyboard.press("v")
+    h.click("[data-act=tab][data-w=backup]")
+    h.click("[data-act=nieuweGroep]")
+    h.click("[data-act=ja]")
+    h.wait_for_selector("text=Klaar voor een nieuwe groep")
+    ok("gedeelde muziek blijft bewaard", h.evaluate("async i=>!!(await SPEL.media.pak(i))", bk["inhoud"]["muziek"]["goed"][0]["id"]))
+    h.click("[data-act=tab][data-w=teams]")
+    h.wait_for_timeout(100)
+    foto(b, "teams", h)
+    # een back-up op een schone computer
+    s = host(b)
+    s.keyboard.press("v")
+    s.click("[data-act=tab][data-w=backup]")
+    s.locator("input[type=file]").set_input_files(str(pad))
+    s.wait_for_function("SPEL.inhoud.muziek.goed.length===2")
+    s.wait_for_function("Object.keys(SPEL.fotos).length===1")
+    ok("muziek werkt op een schone computer", abs(s.evaluate("SPEL.muziek.speel('goed')") - 4) < .1)
+    s.keyboard.press("v")
+    s.click("[data-act=tab][data-w=spel]")
+    s.check("[data-change=familie]")
+    ok("family friendly telt iedereen mee", s.evaluate("SPEL.familie()&&SPEL.drinkt('niemand')&&SPEL.woord().adt==='opdracht'"))
+    foto(b, "instellingen", s)
+
+
+if __name__ == "__main__":
+    t0 = time.time()
+    with sync_playwright() as pw:
+        br = pw.chromium.launch(channel="chrome", args=["--autoplay-policy=no-user-gesture-required"])
+        try:
+            globals()[sys.argv[1]](pw, br)
+        except Exception as e:  # noqa: BLE001
+            fouten.append(str(e))
+            print("FOUT  afgebroken:", str(e)[:1500])
+            for i, c in enumerate(br.contexts[:3]):
+                c.pages[0].screenshot(path=str(UIT / f"fout-{sys.argv[1]}-{i}.png"))
+        br.close()
+    print(f"{sys.argv[1]}: {len(fouten)} fouten in {time.time() - t0:.0f} s")
+    sys.exit(bool(fouten))

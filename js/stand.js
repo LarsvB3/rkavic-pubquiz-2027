@@ -1,0 +1,103 @@
+/* Spelers, teams, punten (meters) en adtjes. Alleen rekenwerk, geen scherm. */
+(function () {
+  'use strict';
+  const S = window.SPEL;
+
+  S.EIND = 100;     // meters tot de overkant
+  S.GRENS = 83;     // voor de finale mag niemand het strafschopgebied in
+
+  S.speler = id => S.inhoud.spelers.find(s => s.id === id) || null;
+  S.team = id => S.inhoud.teams.find(t => t.id === id) || null;
+  S.leden = tid => (S.stand.verdeling[tid] || []).map(S.speler).filter(Boolean);
+  S.teamVan = sid => S.inhoud.teams.find(t => (S.stand.verdeling[t.id] || []).includes(sid)) || null;
+  S.bank = () => S.inhoud.spelers.filter(s => !S.teamVan(s.id));
+  S.familie = () => !!S.inhoud.instellingen.familie;
+  S.drinkt = sid => S.familie() || S.stand.drinkers[sid] === true;
+  S.drinkers = tid => S.leden(tid).filter(s => S.drinkt(s.id));
+  S.zetDrinker = (sid, ja) => { S.stand.drinkers[sid] = ja; S.bewaar(); S.tekenZacht(); };
+  S.woord = () => S.familie() ? { adt: 'opdracht', adts: 'opdrachten', slok: 'kniebuiging', slokken: 'kniebuigingen', proost: 'Aan de bak!' }
+    : { adt: 'adtje', adts: 'adtjes', slok: 'slok', slokken: 'slokken', proost: 'Proost!' };
+
+  S.verplaats = (sid, tid) => {
+    for (const t of Object.keys(S.stand.verdeling)) S.stand.verdeling[t] = S.stand.verdeling[t].filter(x => x !== sid);
+    if (tid) (S.stand.verdeling[tid] = S.stand.verdeling[tid] || []).push(sid);
+  };
+
+  /* Eerlijk loten: eerst alle drinkers, steeds naar het team met de minste drinkers;
+     daarna de rest naar het kleinste team. Bij gelijke stand beslist het lot. */
+  S.loot = () => {
+    const bank = S.bank();
+    if (!bank.length) return null;
+    const dr = bank.filter(s => S.drinkt(s.id)), sp = S.kies(dr.length ? dr : bank), drinkt = dr.length > 0;
+    const max = Math.ceil(S.inhoud.spelers.length / S.inhoud.teams.length);
+    const lijst = S.schud(S.inhoud.teams).map(t => ({ t, n: S.leden(t.id).length, d: S.drinkers(t.id).length }));
+    lijst.sort((a, b) => (a.n >= max) - (b.n >= max) || (drinkt ? a.d - b.d : 0) || a.n - b.n);
+    return { sp, team: lijst[0].t };
+  };
+
+  /* ---------- Punten: 1 punt = 1 meter ---------- */
+  S.finaleBezig = () => S.stand.klaar.includes('finale') || !!(S.stand.ronde && S.stand.ronde.id === 'finale' && S.stand.ronde.fase !== 'intro');
+  S.totaal = (tid, boek) => {
+    let t = 0;
+    for (const e of boek || S.stand.boek) if (e.team === tid) {
+      t = Math.max(0, t + e.punten);
+      if (!e.finale) t = Math.min(S.GRENS, t);
+    }
+    return t;
+  };
+  /* Boekt punten. Geeft het aantal meters dat de pion echt opschuift. */
+  S.boek = o => {
+    const voor = S.totaal(o.team);
+    S.stand.boek.push({ id: S.uid(), team: o.team, punten: Math.round(o.punten), reden: o.reden || '', spel: o.spel || null, finale: S.finaleBezig(), tijd: Date.now() });
+    const na = S.totaal(o.team);
+    if (na - voor < o.punten && na === S.GRENS) S.melding(`${S.team(o.team).naam} staat aan de rand van het strafschopgebied. Pas in de finale mag je naar binnen!`);
+    S.bewaar(); S.kop();
+    return na - voor;
+  };
+  S.wegBoek = id => { S.stand.boek = S.stand.boek.filter(e => e.id !== id); S.bewaar(); S.kop(); };
+  S.rang = () => {
+    const l = S.inhoud.teams.map(t => ({ t, m: S.totaal(t.id) })).sort((a, b) => b.m - a.m);
+    l.forEach((x, i) => { x.plek = i && l[i - 1].m === x.m ? l[i - 1].plek : i + 1; });
+    return l;
+  };
+  S.rondePunten = spel => S.inhoud.teams.map(t => ({ t, p: S.stand.boek.filter(e => e.spel === spel && e.team === t.id).reduce((a, e) => a + e.punten, 0) })).sort((a, b) => b.p - a.p);
+
+  /* ---------- Adtjes ----------
+     - De winnaar deelt er zoveel uit als het team drinkers heeft.
+     - De verliezer neemt er sowieso één.
+     - Een team krijgt nooit meer adtjes dan het drinkers heeft (het verplichte adtje telt mee). */
+  S.adtStart = punten => {
+    const hoog = punten[0].p, laag = punten[punten.length - 1].p;
+    const a = { uit: {}, moet: {}, gegeven: {}, klaar: false };
+    if (hoog === laag) return a;     // alles gelijk: niemand deelt uit
+    for (const x of punten) {
+      const d = S.drinkers(x.t.id).length;
+      if (x.p === hoog && d) { a.uit[x.t.id] = d; a.gegeven[x.t.id] = {}; }
+      if (x.p === laag && d) a.moet[x.t.id] = 1;
+    }
+    return a;
+  };
+  S.adtOntvangt = (a, tid) => (a.moet[tid] || 0) + Object.values(a.gegeven).reduce((n, g) => n + (g[tid] || 0), 0);
+  S.adtRuimte = (a, tid) => Math.max(0, S.drinkers(tid).length - S.adtOntvangt(a, tid));
+  S.adtOver = (a, van) => (a.uit[van] || 0) - Object.values(a.gegeven[van] || {}).reduce((n, x) => n + x, 0);
+  S.adtKan = (a, van, naar, d) => {
+    if (a.klaar || !a.gegeven[van] || van === naar || !S.team(naar)) return false;
+    return d > 0 ? S.adtOver(a, van) > 0 && S.adtRuimte(a, naar) > 0 : (a.gegeven[van][naar] || 0) > 0;
+  };
+  S.adtGeef = (a, van, naar, d) => {
+    if (!S.adtKan(a, van, naar, d)) return false;
+    a.gegeven[van][naar] = (a.gegeven[van][naar] || 0) + (d > 0 ? 1 : -1);
+    return true;
+  };
+
+  /* Een fout antwoord kost het team een slok. */
+  S.slok = tid => { S.stand.slokken[tid] = (S.stand.slokken[tid] || 0) + 1; S.bewaar(); };
+
+  /* De bediener van een team: het eerste lid met een verbonden telefoon. */
+  S.bediener = tid => S.leden(tid).find(s => S.net.spelerVerbonden(s.id)) || null;
+
+  /* ---------- Lijsten ---------- */
+  S.regels = naam => S.inhoud.lijsten[naam].split('\n').map(r => r.trim()).filter(Boolean);
+  S.goedeRegel = (naam, r) => naam === 'team' ? r.length > 3 : /^[^|]+\|\s*\S/.test(r);
+  S.MINIMUM = { categorie: 10, voetbal: 40, muziek: 20, team: 15, finale: 200 };
+})();

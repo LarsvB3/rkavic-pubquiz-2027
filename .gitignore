@@ -1,0 +1,4 @@
+*.json
+schermen/
+__pycache__/
+venv/
