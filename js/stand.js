@@ -99,5 +99,15 @@
   /* ---------- Lijsten ---------- */
   S.regels = naam => S.inhoud.lijsten[naam].split('\n').map(r => r.trim()).filter(Boolean);
   S.goedeRegel = (naam, r) => naam === 'team' ? r.length > 3 : /^[^|]+\|\s*\S/.test(r);
+  /* Geeft de volgende bruikbare regel en onthoudt waar we zijn, zodat er niets herhaald wordt. */
+  S.volgendeRegel = naam => {
+    const r = S.regels(naam), g = S.inhoud.gespeeld;
+    for (let k = 0; k < r.length; k++) {
+      const i = (g[naam] || 0) % r.length;
+      g[naam] = i + 1;
+      if (S.goedeRegel(naam, r[i])) { S.bewaarInhoud(); return r[i]; }
+    }
+    return null;
+  };
   S.MINIMUM = { categorie: 10, voetbal: 40, muziek: 20, team: 15, finale: 200 };
 })();

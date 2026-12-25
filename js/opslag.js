@@ -3,7 +3,7 @@
   'use strict';
   const S = window.SPEL, V = S.VOOR;
 
-  S.VERSIE = 1;
+  S.VERSIE = 2;
   S.LIJSTEN = ['categorie', 'voetbal', 'muziek', 'team', 'finale'];
   S.MUZIEK = ['goed', 'pech', 'uitleg'];
 
@@ -19,7 +19,7 @@
     spelers: [],
     teams: TEAMS(),
     instellingen: { familie: false, pin: String(Math.floor(1000 + Math.random() * 9000)) },
-    lijsten: Object.fromEntries(S.LIJSTEN.map(l => [l, ''])),
+    lijsten: Object.fromEntries(S.LIJSTEN.map(l => [l, (S.VOORBEELD[l] || []).join('\n')])),
     gespeeld: {},
     muziek: { goed: [], pech: [], uitleg: [] }
   });
@@ -61,7 +61,10 @@
      - vervang alleen regels die exact gelijk zijn aan oude voorbeeldinhoud (S.vervangVoorbeeld);
      - nieuwe regels komen achteraan;
      - eigen regels blijven altijd staan. */
-  S.MIGRATIES = {};
+  S.MIGRATIES = {
+    // 1 > 2: eerste voorbeeldcategorieën
+    1: i => { i.lijsten.categorie = S.vervangVoorbeeld(i.lijsten.categorie, [], S.VOORBEELD.categorie); return i; }
+  };
 
   S.vervangVoorbeeld = (tekst, oud, nieuw) => {
     const weg = new Set(oud.map(r => r.trim()));
@@ -72,6 +75,7 @@
 
   S.migreer = (inhoud, bewaarKopie) => {
     let v = Number(inhoud.versie) || 1;
+    inhoud.lijsten = inhoud.lijsten || {};
     if (v >= S.VERSIE) return inhoud;
     if (bewaarKopie) bewaarKopie(v, JSON.stringify(inhoud));
     while (v < S.VERSIE) {
@@ -215,7 +219,7 @@
     S.inhoud = S.nieuweInhoud();
     S.inhoud.instellingen.pin = pin;
     S.inhoud.spelers = Array.from({ length: aantal }, (_, i) => ({ id: 'test' + (i + 1), naam: 'Testspeler ' + (i + 1), foto: null }));
-    S.inhoud.lijsten = Object.fromEntries(S.LIJSTEN.map(l => [l, Array.from({ length: 300 }, (_, i) => `Testvraag ${i + 1} | testantwoord ${i + 1}`).join('\n')]));
+    S.inhoud.lijsten = Object.fromEntries(S.LIJSTEN.map(l => [l, Array.from({ length: 300 }, (_, i) => l === 'categorie' ? `Testcategorie ${i + 1} | ${Array.from({ length: 12 }, (_, k) => 'antwoord ' + (k + 1)).join('; ')}` : `Testvraag ${i + 1} | testantwoord ${i + 1}`).join('\n')]));
     S.stand = S.nieuweStand();
     S.inhoud.spelers.forEach((s, i) => { S.stand.drinkers[s.id] = i % 2 === 0; });
   };

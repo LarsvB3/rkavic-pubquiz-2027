@@ -108,7 +108,7 @@
       : `<header class="rk-t-kop" style="--kleur:${ik.team ? S.kleurOk(ik.team.kleur) : '#8899aa'}">${S.avatar(ik)}<div><b>${esc(ik.naam)}</b><small>${ik.team ? esc(ik.team.naam) : 'Nog geen team'}</small></div></header>`;
     const drink = ik && !beeld.familie && !s.drinkvraag ? `<button class="rk-t-link" data-act="drink" data-w="${ik.drinkt ? 0 : 1}">${ik.drinkt ? 'Je drinkt mee. Stoppen met drinken?' : 'Je drinkt niet mee. Toch meedoen?'}</button>` : '';
     const vraag = s.drinkvraag ? `<div class="rk-t-knoppen"><button class="rk-t-knop rk-t-hoofd" data-act="drink" data-w="1">Ja, ik drink mee</button><button class="rk-t-knop" data-act="drink" data-w="0">Nee, ik drink niet</button></div>` : '';
-    return `${kop}${lijn}${test}<main>${s.kop ? `<h1>${esc(s.kop)}</h1>` : ''}${s.tekst ? `<p>${esc(s.tekst)}</p>` : ''}${vraag}${(s.blokken || []).map(blok).join('')}</main>${drink}${t}`;
+    return `${kop}${lijn}${test}<main>${s.kop ? `<h1>${esc(s.kop)}</h1>` : ''}${s.tekst ? `<p class="rk-t-tekst">${esc(s.tekst)}</p>` : ''}${vraag}${(s.blokken || []).map(blok).join('')}</main>${drink}${t}`;
   }
 
   /* Alleen opnieuw tekenen als er echt iets verandert; wat je typt blijft staan. */

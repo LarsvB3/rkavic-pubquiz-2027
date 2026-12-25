@@ -167,7 +167,7 @@
     T.stop();
     while (nu) S.moment.sluit();
     M.stop(0);
-    Object.assign(T, { loopt: true, rest: o.duur, duur: o.duur, o, eind: S.nu() + o.duur * 1000, tik: 0 });
+    Object.assign(T, { loopt: true, rest: o.rest || o.duur, duur: o.duur, o, eind: S.nu() + (o.rest || o.duur) * 1000, tik: 0 });
     tk = setInterval(loop, 50);
   };
   function loop() {

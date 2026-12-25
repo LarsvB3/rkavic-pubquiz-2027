@@ -3,7 +3,7 @@
 Een pubquiz voor een voetbalteam. De laptop hangt aan de tv, iedereen speelt mee met zijn eigen telefoon.
 Drie teams lopen over een voetbalveld van 100 meter: één punt is één meter.
 
-**Stand van zaken:** het fundament werkt. De vijf spellen zelf moeten nog gebouwd worden. Tot die tijd geef je de punten van een ronde met de hand, zodat je de hele avond al kunt doorlopen.
+**Stand van zaken:** het fundament en ronde 1 (categorieronde) werken. Bij ronde 2 t/m 5 geef je de punten nog met de hand, zodat je de hele avond al kunt doorlopen.
 
 ## Voor de avond
 
@@ -42,6 +42,15 @@ Drie teams lopen over een voetbalveld van 100 meter: één punt is één meter.
 
 **Het veld.** Tot de finale kan een team niet verder komen dan 83 meter: de rand van het strafschopgebied. Een team komt nooit onder 0. Haalt een team een ander in, dan volgt een inhaalactie: karatetrap, schouderduw, kopstoot, sliding of er bovenop springen.
 
+**Ronde 1: categorieronde.** Zes beurten.
+1. Op de tv komt een categorie. Per team vult één speler op de telefoon een bod in. De tv verklapt de biedingen niet; jij ziet ze wel op je eigen telefoon.
+2. Sluit het bieden met `spatie`. Het hoogste bod speelt; bij een gelijk bod het team dat het eerst bood. Met + en − pas je een bod aan, bijvoorbeeld als een team geen telefoon heeft.
+3. `spatie` start de klok van 100 seconden. Tik op je telefoon de goede antwoorden aan. Staat een goed antwoord niet in de lijst, gebruik dan **Extra goed**. Op de laptop tel je met `+` en `-`.
+4. `spatie` pauzeert de klok, `Enter` rondt de beurt af.
+5. Gehaald is +8 meter. Niet gehaald is −4 meter en een slok. Verkeerd getikt? Herstel het op je telefoon zolang de uitkomst op de tv staat.
+
+Er staan 18 categorieën klaar. Een nieuw spel gaat verder waar je gebleven was. Speel je de categorieronde in het echt om te oefenen, begin dan daarna in Voorbereiden weer bij regel 1. In de testmodus hoeft dat niet.
+
 **Adtjes.**
 - De winnaar van een ronde deelt er zoveel uit als het team drinkers heeft.
 - De verliezer neemt er sowieso één.
@@ -73,7 +82,7 @@ Namen, foto's, muziek en vragen die je zelf invult staan alleen in jouw browser 
 - Verhoog bij elke update de versie achter alle bestanden (`?v=JJJJMMDDx`) in beide html-bestanden.
 - Een nieuw spel is een module in `SPEL.spelen[id]`; zie `js/schermen.js`.
 - Verander je voorbeeldinhoud, schrijf dan een migratie; de regels staan in `js/opslag.js`.
-- Testen: `pip install aiohttp playwright`, start `python hulp/testserver.py` en draai `python hulp/test.py telefoons`, `dertig` en `opslag`. Chrome moet geïnstalleerd zijn.
+- Testen: `pip install aiohttp playwright`, start `python hulp/testserver.py` en draai `python hulp/test.py telefoons`, `categorie`, `dertig` en `opslag`. Chrome moet geïnstalleerd zijn.
 - Puntenverdeling narekenen: `python hulp/simulatie.py`.
 
 ### Voorstel voor de punten

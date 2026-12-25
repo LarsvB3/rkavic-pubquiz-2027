@@ -154,7 +154,7 @@
       b.leider = true;
       const l = (S.view.leider && S.view.leider()) || { kop: 'Bediening' };
       if (S.moment.bezig()) l.tekst = 'Er staat een groot scherm op de tv.';
-      b.scherm = { kop: l.kop, tekst: l.tekst, blokken: (l.blokken || []).concat({ b: 'knoppen', knoppen: [{ act: 'toets', w: ' ', label: 'Verder', stijl: 'hoofd' }] },
+      b.scherm = { kop: l.kop, tekst: l.tekst, blokken: (l.blokken || []).concat({ b: 'knoppen', knoppen: [{ act: 'toets', w: ' ', label: S.moment.bezig() ? 'Verder' : l.verder || 'Verder', stijl: 'hoofd' }] },
         { b: 'stand', teams: S.rang().map(r => ({ naam: r.t.naam, kleur: r.t.kleur, m: r.m })) }) };
       return b;
     }

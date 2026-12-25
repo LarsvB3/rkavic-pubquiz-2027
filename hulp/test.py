@@ -128,8 +128,8 @@ def telefoons(pw, b):
     tel[0].wait_for_selector(".rk-t-mensen")
     h.keyboard.press(" ")
 
-    # ronde
-    h.keyboard.press("1")
+    # ronde (een spel dat nog met de hand gaat)
+    h.keyboard.press("2")
     h.wait_for_selector(".rk-intro")
     foto(b, "intro", h)
     h.keyboard.press(" ")
@@ -185,7 +185,7 @@ def telefoons(pw, b):
     tel[0].wait_for_function("/nemen|goed weg/.test(document.querySelector('h1').textContent)")
     h.keyboard.press(" ")
     h.wait_for_selector(".rk-start")
-    ok("ronde is klaar", h.evaluate("SPEL.stand.klaar.join()") == "categorie")
+    ok("ronde is klaar", h.evaluate("SPEL.stand.klaar.join()") == "voetbal")
 
     # buzzers
     h.keyboard.press("b")
@@ -206,8 +206,133 @@ def telefoons(pw, b):
     ok("telefoon blijft gekoppeld na vernieuwen", True)
 
 
+def categorie(pw, b):
+    # oude data van versie 1 met een eigen categorie
+    c = b.new_context(viewport={"width": 1920, "height": 1080})
+    c.set_default_timeout(12000)
+    h = c.new_page()
+    h.goto(BASIS + "css/host.css")
+    h.evaluate("""()=>{localStorage["rkpq27.varianten"]=JSON.stringify([{id:"v",naam:"Oud"}]);localStorage["rkpq27.actief"]="\\"v\\"";
+      localStorage["rkpq27.inhoud.v"]=JSON.stringify({versie:1,titel:"T",spelers:Array.from({length:15},(_,i)=>({id:"s"+i,naam:"Speler "+(i+1),foto:null})),lijsten:{categorie:"Eigen | a; b; c; d; e; f"}});
+      localStorage["rkpq27.stand.v"]=JSON.stringify({verdeling:{ibra:["s0","s1","s2","s3","s4"],stam:["s5","s6","s7","s8","s9"],mate:["s10","s11","s12","s13","s14"]},drinkers:Object.fromEntries(Array.from({length:15},(_,i)=>["s"+i,i%2===0]))})}""")
+    luister(h, "host")
+    h.goto(BASIS + "index.html" + Q)
+    h.wait_for_function("SPEL.net.status==='open'")
+    r = h.evaluate("SPEL.regels('categorie')")
+    ok("migratie: eigen categorie eerst, voorbeelden erachter", r[0].startswith("Eigen |") and len(r) == 19 and h.evaluate("!!localStorage['rkpq27.oud.v.v1']"), len(r))
+    ok("alle categorieen kloppen van vorm", all(h.evaluate("r=>r.map(x=>SPEL.goedeRegel('categorie',x)&&x.split('|').length===2&&new Set(x.split('|')[1].split(';').map(y=>y.trim())).size===x.split(';').length)", r)))
+    url, pin = h.evaluate("[SPEL.net.adres(),SPEL.inhoud.instellingen.pin]")
+    ip = {k: v for k, v in pw.devices["iPhone 13"].items() if k != "default_browser_type"}
+    tel = []
+    for i in (None, 0, 1, 5, 10):
+        x = b.new_context(**ip)
+        x.set_default_timeout(12000)
+        p = x.new_page()
+        luister(p, f"tel{i}")
+        p.goto(url)
+        if i is None:
+            p.click("text=Ik ben de spelleider")
+            p.fill("input", pin)
+            p.click("text=Inloggen")
+            p.wait_for_selector("header:has-text('Spelleider')")
+        else:
+            p.click(f"[data-act=kies]:has(span:text-is('Speler {i + 1}'))")
+            p.wait_for_selector(".rk-t-kop")
+        tel.append(p)
+    L, A, A2, B, C = tel
+    h.keyboard.press("1")
+    h.keyboard.press(" ")
+    h.wait_for_selector("h1:text-is('Eigen')")
+
+    def bod(p, n):
+        p.fill("input", str(n))
+        p.click("button:has-text('Bod')")
+        p.wait_for_selector(f"text=Jullie bod: {n}.")
+
+    bod(B, 3)
+    bod(A, 3)
+    foto(b, "tel-bod", A)
+    ok("teamgenoot biedt niet zelf", A2.locator("input").count() == 0)
+    ok("tv verklapt geen bod", h.locator("text=Bod is binnen").count() == 2 and not any(c.isdigit() for c in "".join(h.locator(".rk-bodstatus").all_inner_texts())))
+    L.wait_for_selector("text=Jaap Stam: 3")
+    past(h, "bieden")
+    foto(b, "cat-bieden", h)
+    C.fill("input", "99")
+    C.click("button:has-text('Bod')")
+    C.wait_for_selector("text=Jullie bod: 6.")
+    bod(C, 2)
+    L.click("text=Bieden sluiten")
+    h.wait_for_selector(".rk-winnaar h2:text-is('Team Jaap Stam')")
+    ok("gelijk bod: de eerste wint", True)
+    foto(b, "cat-bod", h)
+    L.click("text=Start de klok")
+    h.wait_for_function("SPEL.timer.loopt")
+    B.wait_for_selector("text=Noem er 3!")
+    for n, a in enumerate("abc", 1):
+        L.click(f".rk-t-raster button:text-is('{a}')")
+        h.wait_for_function(f"SPEL.stand.ronde.data.goed.length==={n}")
+    h.wait_for_selector("#rk-moment.rk-goed.rk-aan")
+    ok("gehaald: +8 en de klok stopt", h.evaluate("SPEL.totaal('stam')===8&&!SPEL.timer.loopt"))
+    h.keyboard.press(" ")
+    # herstellen: toch fout, en weer goed
+    L.wait_for_selector("text=Volgende categorie")
+    L.click(".rk-t-raster button:text-is('c')")
+    h.wait_for_function("SPEL.totaal('stam')===0&&SPEL.stand.slokken.stam===1")
+    L.click(".rk-t-raster button:text-is('c')")
+    h.wait_for_function("SPEL.totaal('stam')===8&&SPEL.stand.slokken.stam===0")
+    ok("verkeerd getikt is te herstellen", h.evaluate("SPEL.stand.boek.length") == 1)
+
+    # beurt 2: 24 antwoorden, pauze, vernieuwen, tijd om
+    L.click("text=Volgende categorie")
+    A.wait_for_selector("text=Er zijn 24 goede antwoorden")
+    bod(A, 20)
+    h.keyboard.press(" ")
+    h.keyboard.press(" ")
+    h.wait_for_function("SPEL.timer.loopt&&SPEL.stand.ronde.data.rest<100")
+    for i in range(12):
+        L.locator(".rk-t-raster button").nth(i).click()
+        h.wait_for_function(f"SPEL.stand.ronde.data.goed.length==={i + 1}")
+    h.keyboard.press("+")
+    past(h, "spelen met bod 20")
+    foto(b, "cat-spelen", h)
+    foto(b, "tel-leider", L)
+    h.keyboard.press(" ")
+    r1 = h.evaluate("SPEL.stand.ronde.data.rest")
+    h.wait_for_timeout(1300)
+    ok("pauze houdt de klok stil", h.evaluate("SPEL.stand.ronde.data.rest") == r1)
+    h.keyboard.press(" ")
+    h.wait_for_timeout(300)
+    h.reload()
+    h.wait_for_function("window.SPEL&&SPEL.timer.loopt")
+    ok("na vernieuwen loopt de klok door met dezelfde stand", h.evaluate("SPEL.stand.ronde.data.goed.length+SPEL.stand.ronde.data.extra") == 13 and r1 - 3 <= h.evaluate("SPEL.stand.ronde.data.rest") <= r1)
+    h.evaluate("SPEL.timer.eind=SPEL.nu()+600")
+    h.wait_for_selector("text=De tijd is om")
+    h.keyboard.press(" ")
+    h.wait_for_selector("#rk-moment.rk-pech.rk-aan")
+    h.keyboard.press(" ")
+    past(h, "uitkomst met 24 antwoorden")
+    foto(b, "cat-uitkomst", h)
+    ok("niet gehaald: min 4, niet onder nul, een slok", h.evaluate("SPEL.stand.boek[1].punten===-4&&SPEL.totaal('ibra')===0&&SPEL.stand.slokken.ibra===1"))
+    # de rest zonder telefoons: bod en antwoorden op de laptop
+    for nr in range(2, 6):
+        h.keyboard.press(" ")
+        h.wait_for_function(f"SPEL.stand.ronde.data.nr==={nr}")
+        past(h, f"categorie {nr + 1}")
+        h.keyboard.press(" ")
+        h.click("[data-act=cBod][data-w='mate|1']")
+        h.keyboard.press(" ")
+        h.keyboard.press("+")
+        h.wait_for_selector("#rk-moment.rk-goed.rk-aan")
+        h.keyboard.press(" ")
+    ok("volgende keer andere categorieen", h.evaluate("SPEL.inhoud.gespeeld.categorie") == 6)
+    h.keyboard.press(" ")
+    h.wait_for_function("SPEL.stand.ronde.fase==='uitslag'")
+    ok("na zes beurten volgt de uitslag", h.evaluate("SPEL.totaal('mate')") == 32)
+
+
 def dertig(pw, b):
     h = host(b)
+    h.evaluate("()=>{SPEL.spelen={}}")   # hier gaat het om de avond, niet om de spellen
     h.click("text=Test met 30")
     h.wait_for_selector(".rk-merk i")
     past(h, "start")
@@ -295,23 +420,23 @@ def opslag(pw, b):
       A=S.adtStart(P(5,5,5)); o.gelijk=Object.keys(A.uit).length+Object.keys(A.moet).length;
       S.boek({team:a,punten:-4}); o.nul=S.totaal(a);
       // migratie
-      S.VERSIE=2; S.MIGRATIES[1]=i=>{i.lijsten.voetbal=S.vervangVoorbeeld(i.lijsten.voetbal,['Oud A | x','Oud B | y'],['Nieuw A | x']);return i;};
-      const id=S.maakVariant('Oud',Object.assign(S.nieuweInhoud(),{versie:1})); const k='rkpq27.inhoud.'+id, oud=JSON.parse(localStorage[k]);
+      const V=S.VERSIE; S.VERSIE=V+1; S.MIGRATIES[V]=i=>{i.lijsten.voetbal=S.vervangVoorbeeld(i.lijsten.voetbal,['Oud A | x','Oud B | y'],['Nieuw A | x']);return i;};
+      const id=S.maakVariant('Oud',Object.assign(S.nieuweInhoud(),{versie:V})); const k='rkpq27.inhoud.'+id, oud=JSON.parse(localStorage[k]);
       oud.lijsten.voetbal='Oud A | x\\nEigen vraag | z\\nOud B | y aangepast'; oud.spelers=[{id:'p',naam:'Piet'}]; delete oud.gespeeld; localStorage[k]=JSON.stringify(oud);
       localStorage['rkpq27.stand.'+id]=JSON.stringify({boek:[{id:'q',team:a,punten:7}],ronde:{id:'voetbal',fase:'spel',data:{x:1}}});
       const hier=S.variant; S.laadVariant(id);
-      o.lijst=S.inhoud.lijsten.voetbal; o.versie=S.inhoud.versie; o.kopie=!!localStorage['rkpq27.oud.'+id+'.v1']; o.punten=S.totaal(a); o.ronde=S.stand.ronde.data.x; o.speler=S.inhoud.spelers[0].naam;
+      o.lijst=S.inhoud.lijsten.voetbal; o.versie=S.inhoud.versie-V; o.kopie=!!localStorage['rkpq27.oud.'+id+'.v'+V]; o.punten=S.totaal(a); o.ronde=S.stand.ronde.data.x; o.speler=S.inhoud.spelers[0].naam;
       S.laadVariant(hier); return o;}""")
     ok("adtjes: winnaar met 3 drinkers deelt 3 uit", r["uit"] == 3, r)
     ok("adtjes: vol team kan niets meer krijgen", r["vol"] is False and r["moet"] == 1, r)
     ok("adtjes: maximaal 2 naar team met 2 drinkers", r["g"] == [True, True, False], r)
     ok("adtjes: niet aan jezelf, wel terugnemen, gelijk is niets", r["zelf"] is False and r["min"] and r["gelijk"] == 0, r)
     ok("nooit onder nul", r["nul"] == 0, r)
-    ok("migratie houdt eigen regels en stand", r["lijst"] == "Eigen vraag | z\nOud B | y aangepast\nNieuw A | x" and r["versie"] == 2 and r["kopie"] and r["punten"] == 7 and r["ronde"] == 1 and r["speler"] == "Piet", r)
+    ok("migratie houdt eigen regels en stand", r["lijst"] == "Eigen vraag | z\nOud B | y aangepast\nNieuw A | x" and r["versie"] == 1 and r["kopie"] and r["punten"] == 7 and r["ronde"] == 1 and r["speler"] == "Piet", r)
 
     h.reload()
     h.wait_for_function("SPEL.net.status==='open'")
-    h.evaluate("SPEL.stand.boek=[];SPEL.inhoud.versie=SPEL.VERSIE;SPEL.bewaarInhoud();SPEL.bewaar()")  # de proefmigratie zette versie 2
+    h.evaluate("SPEL.stand.boek=[];SPEL.inhoud.versie=SPEL.VERSIE;SPEL.bewaarInhoud();SPEL.bewaar()")  # de proefmigratie zette een hogere versie
     h.keyboard.press("v")
     h.locator(".rk-spelerlijst input[type=file]").first.set_input_files({"name": "a.png", "mimeType": "image/png", "buffer": png(h, "#e33")})
     h.wait_for_selector(".rk-spelerlijst img")

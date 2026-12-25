@@ -112,3 +112,16 @@ kbd { font: 600 .68em/1 "Segoe UI", sans-serif; opacity: .75; border: 1px solid 
 .rk-gesloten { background: var(--vlak); border: 1px dashed var(--lijn); padding: 1.2rem; } .rk-let { color: #ffc861; } .rk-ok { color: #7dffa9; } .rk-variant { display: flex; gap: .8rem; align-items: center; margin-bottom: .5rem; } code { background: #051220; padding: .1rem .4rem; }
 @media (max-width: 900px) { .rk-tweeluik { grid-template-columns: 1fr; } .rk-kop { flex-wrap: wrap; } }
 @media (prefers-reduced-motion: reduce) { .rk-moment > div { animation: none; } }
+
+/* Categorieronde */
+.rk-midden { justify-content: center; }
+.rk-cat { flex: 1; display: flex; flex-direction: column; min-height: 0; text-align: center; }
+.rk-catkop h1 { font-size: 3.4rem; max-width: 34ch; margin: 0 auto .4rem; }
+.rk-catregel { font-size: 1.6rem; margin: .3rem auto; font-weight: 600; }
+.rk-uitslag .rk-bodstatus { font-size: 2rem; } .rk-uitslag small { color: var(--zacht); font-size: 1.05rem; }
+.rk-catspel { flex: 1; display: grid; grid-template-columns: 18rem 1fr; gap: 1.6rem; align-items: center; }
+.rk-catklok { background: var(--vlak); border-top: .6rem solid var(--kleur); padding: 1rem; } .rk-catklok output { display: block; font: 700 9rem/.95 var(--kop); font-variant-numeric: tabular-nums; } .rk-catklok .rk-krap { color: #ff8472; } .rk-catklok b { font-size: 1.3rem; } .rk-catklok p { font: 600 2rem var(--kop); margin: .6rem 0 0; } .rk-catklok strong { color: var(--licht); font-size: 1.4em; }
+.rk-vakken, .rk-alles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; text-align: left; font-size: 1.7rem; font-weight: 600; }
+.rk-vakken li, .rk-alles li { background: var(--vlak); padding: .7rem .9rem; min-height: 4rem; display: flex; align-items: center; gap: .7rem; line-height: 1.1; overflow-wrap: anywhere; } .rk-vakken i { font: 700 1.5rem var(--kop); color: var(--zacht); }
+.rk-raak { background: #1f7a43 !important; } .rk-raak i { color: #fff; }
+.rk-vakken.rk-vol, .rk-alles.rk-vol { grid-template-columns: repeat(4, minmax(0, 1fr)); font-size: 1.35rem; } .rk-vol li { min-height: 3rem; padding: .45rem .8rem; } .rk-alles { margin: auto 0; }
