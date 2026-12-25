@@ -45,6 +45,8 @@
 
   // Foto's: sleutel -> data-URL. De host vult dit uit IndexedDB, de telefoon via berichten.
   S.fotos = {};
+  /* Een speler als voetbalplaatje */
+  S.plaatje = sp => `<span class="rk-poppetje">${S.avatar(sp)}<b>${S.esc(sp.naam)}</b></span>`;
   S.avatar = (sp, klas) => {
     if (!sp) return '';
     const f = sp.foto && S.fotos[sp.foto];

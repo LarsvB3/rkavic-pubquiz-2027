@@ -3,13 +3,13 @@
   'use strict';
   const S = window.SPEL, V = S.VOOR;
 
-  S.VERSIE = 2;
+  S.VERSIE = 3;
   S.LIJSTEN = ['categorie', 'voetbal', 'muziek', 'team', 'finale'];
   S.MUZIEK = ['goed', 'pech', 'uitleg'];
 
   const TEAMS = () => [
     { id: 'ibra', naam: 'Team Ibrahimovic', pion: 'Ibrahimovic', kleur: '#ffdd33', stijl: 'karate', figuur: null },
-    { id: 'stam', naam: 'Team Jaap Stam', pion: 'Jaap Stam', kleur: '#ff6a13', stijl: 'beuk', figuur: null },
+    { id: 'stam', naam: 'Team Jaap Stam', pion: 'Jaap Stam', kleur: '#ff4438', stijl: 'beuk', figuur: null },
     { id: 'mate', naam: 'Team Materazzi', pion: 'Materazzi', kleur: '#3b9dff', stijl: 'kopstoot', figuur: null }
   ];
 
@@ -63,7 +63,9 @@
      - eigen regels blijven altijd staan. */
   S.MIGRATIES = {
     // 1 > 2: eerste voorbeeldcategorieën
-    1: i => { i.lijsten.categorie = S.vervangVoorbeeld(i.lijsten.categorie, [], S.VOORBEELD.categorie); return i; }
+    1: i => { i.lijsten.categorie = S.vervangVoorbeeld(i.lijsten.categorie, [], S.VOORBEELD.categorie); return i; },
+    // 2 > 3: oranje is de clubkleur geworden, dus Stam kreeg rood; een zelfgekozen kleur blijft staan
+    2: i => { (i.teams || []).forEach(t => { if (t.id === 'stam' && t.kleur === '#ff6a13') t.kleur = '#ff4438'; }); return i; }
   };
 
   S.vervangVoorbeeld = (tekst, oud, nieuw) => {

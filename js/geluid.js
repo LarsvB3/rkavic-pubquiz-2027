@@ -140,7 +140,7 @@
     const dit = nu, o = dit.o, d = document.getElementById('rk-moment');
     d.className = 'rk-moment rk-aan rk-' + (o.soort === 'pech' ? 'pech' : 'goed');
     d.style.setProperty('--kleur', S.kleurOk(o.kleur || '#ffffff'));
-    d.innerHTML = `<div><h1>${S.esc(o.titel)}</h1><p>${S.esc(o.tekst)}</p><div class="rk-moment-namen">${(o.namen || []).slice(0, 12).map(s => `<span>${S.avatar(s, 'rk-groot')}<b>${S.esc(s.naam)}</b></span>`).join('')}</div><button class="rk-knop" data-act="momentDicht">Verder <kbd>spatie</kbd></button></div>`;
+    d.innerHTML = `${o.soort === 'pech' ? S.wolven('rk-pechwolf') : S.confetti(50, o.kleur)}<div><h1>${S.esc(o.titel)}</h1><p>${S.esc(o.tekst)}</p><div class="rk-moment-namen">${(o.namen || []).slice(0, 12).map(s => S.plaatje(s)).join('')}</div><button class="rk-knop" data-act="momentDicht">Verder <kbd>spatie</kbd></button></div>`;
     const t0 = Date.now();
     M.speel(o.soort === 'pech' ? 'pech' : 'goed').then(duur => {
       if (nu !== dit) return;

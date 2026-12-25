@@ -38,6 +38,7 @@
       tik: r => {
         const d = D(), s = Math.ceil(r), el = document.getElementById('rk-klok');
         if (el && el.textContent !== String(s)) { el.textContent = s; el.classList.toggle('rk-krap', s <= 10); }
+        const ring = document.getElementById('rk-ring'); if (ring) ring.setAttribute('stroke-dashoffset', 100 - r / SECONDEN * 100);
         if (d.rest !== s) { d.rest = s; S.bewaar(); }
       },
       klaar: () => { const d = D(); if (d.stap === 'spelen') { d.stap = 'oordeel'; d.rest = 0; bewaarTeken(); } }
@@ -98,16 +99,16 @@
 
   const vakken = d => {
     const n = Math.max(doel(d), aantal(d)), g = d.goed.map(i => d.lijst[i]).concat(Array(d.extra).fill('Goed!'));
-    return `<ol class="rk-vakken ${n > 12 ? 'rk-vol' : ''}">${Array.from({ length: n }, (_, i) => `<li class="${g[i] ? 'rk-raak' : ''}"><i>${i + 1}</i>${esc(g[i] || '')}</li>`).join('')}</ol>`;
+    return `<ol class="rk-vakken ${n > 12 ? 'rk-vol' : ''}">${Array.from({ length: n }, (_, i) => `<li class="${g[i] ? 'rk-raak' : ''} ${i < g.length - 1 ? 'rk-oud' : ''}"><i>${i + 1}</i>${esc(g[i] || '')}</li>`).join('')}</ol>`;
   };
   const kop = d => `<div class="rk-catkop"><span class="rk-rondenr">Beurt ${d.nr + 1} van ${BEURTEN}</span><h1>${esc(d.naam)}</h1></div>`;
   const lijf = {
     leeg: () => '<h1>Er staan geen categorieën in Voorbereiden</h1><p>Vul ze aan, of ga door naar de uitslag.</p>',
     bieden: d => `${kop(d)}<p class="rk-catregel">Hoeveel kunnen jullie er noemen in ${SECONDEN} seconden? Er zijn ${d.lijst.length} goede antwoorden.</p>
-      <div class="rk-uitslag">${S.inhoud.teams.map(t => { const b = S.bediener(t.id); return `<div style="--kleur:${S.kleurOk(t.kleur)}">${S.pop(t)}<h2>${esc(t.naam)}</h2><b class="rk-bodstatus">${d.bod[t.id] ? 'Bod is binnen' : 'Overlegt…'}</b><small>${b ? esc(b.naam) + ' biedt via de telefoon' : 'Geen telefoon: roep je bod na het sluiten'}</small></div>`; }).join('')}</div>`,
-    bod: d => { const h = hoogste(d); return `${kop(d)}<div class="rk-uitslag">${S.inhoud.teams.map(t => { const n = d.bod[t.id] ? d.bod[t.id].n : 0; return `<div class="${h && h.t.id === t.id ? 'rk-winnaar' : ''}" style="--kleur:${S.kleurOk(t.kleur)}">${S.pop(t)}<h2>${esc(t.naam)}</h2><b>${n || '–'}</b><div class="rk-rij rk-midden">${knop('cBod', t.id + '|-1', '−', '', false, !n)}${knop('cBod', t.id + '|1', '+', '', false, n >= d.lijst.length)}</div></div>`; }).join('')}</div>`; },
-    spelen: d => { const t = S.team(d.team); return `${kop(d)}<div class="rk-catspel" style="--kleur:${S.kleurOk(t.kleur)}"><div class="rk-catklok">${S.pop(t)}<h2>${esc(t.naam)}</h2><output id="rk-klok" class="${d.rest <= 10 ? 'rk-krap' : ''}">${d.rest}</output><b>${d.stap === 'oordeel' ? 'De tijd is om' : d.pauze ? 'Pauze' : 'seconden'}</b><p><strong>${aantal(d)}</strong> van ${doel(d)}</p></div>${vakken(d)}</div>`; },
-    uitkomst: d => { const t = S.team(d.team); return `${kop(d)}<p class="rk-catregel" style="color:${S.kleurOk(t.kleur)}">${esc(t.naam)}: ${aantal(d)} van ${doel(d)}. ${d.uit.haal ? `Gehaald, ${GOED} meter vooruit!` : `Niet gehaald, ${-FOUT} meter terug.`}</p>
+      <div class="rk-uitslag">${S.inhoud.teams.map(t => { const b = S.bediener(t.id); return `<div style="--kleur:${S.kleurOk(t.kleur)}">${S.pop(t)}<h2>${esc(t.naam)}</h2><span class="rk-bodstatus ${d.bod[t.id] ? 'rk-binnen' : ''}">${d.bod[t.id] ? 'Bod is binnen' : 'Overlegt…'}</span><small>${b ? esc(b.naam) + ' biedt via de telefoon' : 'Geen telefoon: roep je bod na het sluiten'}</small></div>`; }).join('')}</div>`,
+    bod: d => { const h = hoogste(d); return `${kop(d)}<div class="rk-uitslag">${S.inhoud.teams.map(t => { const n = d.bod[t.id] ? d.bod[t.id].n : 0; return `<div class="${h && h.t.id === t.id ? 'rk-winnaar' : ''}" style="--kleur:${S.kleurOk(t.kleur)}">${S.pop(t)}<h2>${esc(t.naam)}</h2><div><b class="rk-bod">${n || '–'}</b></div><div class="rk-rij rk-midden">${knop('cBod', t.id + '|-1', '−', '', false, !n)}${knop('cBod', t.id + '|1', '+', '', false, n >= d.lijst.length)}</div></div>`; }).join('')}</div>`; },
+    spelen: d => { const t = S.team(d.team); return `${kop(d)}<div class="rk-catspel" style="--kleur:${S.kleurOk(t.kleur)}"><div class="rk-catklok"><h2>${esc(t.naam)}</h2><div class="rk-wijzer"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="94" fill="#17120e"/><circle id="rk-ring" cx="100" cy="100" r="82" fill="none" stroke="${S.kleurOk(t.kleur)}" stroke-width="14" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100 - d.rest / SECONDEN * 100}" transform="rotate(-90 100 100)"/></svg><output id="rk-klok" class="${d.rest <= 10 ? 'rk-krap' : ''}">${d.rest}</output></div><b>${d.stap === 'oordeel' ? 'De tijd is om' : d.pauze ? 'Pauze' : 'seconden'}</b><p><strong>${aantal(d)}</strong> van ${doel(d)}</p></div>${vakken(d)}</div>`; },
+    uitkomst: d => { const t = S.team(d.team); return `${kop(d)}<p class="rk-catregel rk-uitkomst" style="--kleur:${S.kleurOk(t.kleur)}">${esc(t.naam)}: ${aantal(d)} van ${doel(d)}. ${d.uit.haal ? `Gehaald, ${GOED} meter vooruit!` : `Niet gehaald, ${-FOUT} meter terug.`}</p>
       <ul class="rk-alles ${d.lijst.length > 15 ? 'rk-vol' : ''}">${d.lijst.map((a, i) => `<li class="${d.goed.includes(i) ? 'rk-raak' : ''}">${esc(a)}</li>`).join('')}</ul>`; }
   };
   lijf.oordeel = lijf.spelen;

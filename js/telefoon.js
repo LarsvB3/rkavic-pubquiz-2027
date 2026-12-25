@@ -94,9 +94,9 @@
 
   function maakHtml() {
     const t = toast ? `<div class="rk-t-toast" role="status">${esc(toast)}</div>` : '';
-    if (!code) return `<main class="rk-t-mid"><h1>Doe mee</h1><p>Scan de QR-code op de tv of vul de spelcode in.</p>
+    if (!code) return `<main class="rk-t-mid">${S.embleem()}<h1>Doe mee</h1><p>Scan de QR-code op de tv of vul de spelcode in.</p>
       <form class="rk-t-form" data-code="1"><input name="w" data-k="code" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="Spelcode"><button class="rk-t-knop rk-t-hoofd">Meedoen</button></form></main>${t}`;
-    if (!beeld) return `<main class="rk-t-mid"><div class="rk-t-bal"></div><h1>Verbinden met de tv…</h1><p>Lukt het niet? Kijk of je op dezelfde wifi zit als de laptop.</p></main>${t}`;
+    if (!beeld) return `<main class="rk-t-mid">${S.embleem()}<div class="rk-t-bal">${S.icoon('voetbal')}</div><h1>Verbinden met de tv…</h1><p>Lukt het niet? Kijk of je op dezelfde wifi zit als de laptop.</p></main>${t}`;
     const lijn = open ? '' : '<div class="rk-t-weg">Verbinding kwijt. Ik probeer het opnieuw…</div>';
     const test = beeld.test ? '<div class="rk-t-test">Testmodus</div>' : '';
     if (!beeld.ik && !beeld.leider) return `${lijn}${test}<main><h1>Wie ben jij?</h1>
@@ -105,10 +105,10 @@
         : '<button class="rk-t-link" data-act="pin">Ik ben de spelleider</button>'}</main>${t}`;
     const ik = beeld.ik, s = beeld.scherm || {};
     const kop = beeld.leider ? '<header class="rk-t-kop"><b>Spelleider</b><button class="rk-t-link" data-act="uit">Stoppen</button></header>'
-      : `<header class="rk-t-kop" style="--kleur:${ik.team ? S.kleurOk(ik.team.kleur) : '#8899aa'}">${S.avatar(ik)}<div><b>${esc(ik.naam)}</b><small>${ik.team ? esc(ik.team.naam) : 'Nog geen team'}</small></div></header>`;
+      : `<header class="rk-t-kop" style="--kleur:${ik.team ? S.kleurOk(ik.team.kleur) : '#8899aa'}">${S.avatar(ik)}<div><b>${esc(ik.naam)}</b><small>${ik.team ? esc(ik.team.naam) : 'Nog geen team'}</small></div>${S.embleem()}</header>`;
     const drink = ik && !beeld.familie && !s.drinkvraag ? `<button class="rk-t-link" data-act="drink" data-w="${ik.drinkt ? 0 : 1}">${ik.drinkt ? 'Je drinkt mee. Stoppen met drinken?' : 'Je drinkt niet mee. Toch meedoen?'}</button>` : '';
     const vraag = s.drinkvraag ? `<div class="rk-t-knoppen"><button class="rk-t-knop rk-t-hoofd" data-act="drink" data-w="1">Ja, ik drink mee</button><button class="rk-t-knop" data-act="drink" data-w="0">Nee, ik drink niet</button></div>` : '';
-    return `${kop}${lijn}${test}<main>${s.kop ? `<h1>${esc(s.kop)}</h1>` : ''}${s.tekst ? `<p class="rk-t-tekst">${esc(s.tekst)}</p>` : ''}${vraag}${(s.blokken || []).map(blok).join('')}</main>${drink}${t}`;
+    return `${S.wolven('rk-t-achter')}${kop}${lijn}${test}<main>${s.kop ? `<h1>${esc(s.kop)}</h1>` : ''}${s.tekst ? `<p class="rk-t-tekst">${esc(s.tekst)}</p>` : ''}${vraag}${(s.blokken || []).map(blok).join('')}</main>${drink}${t}`;
   }
 
   /* Alleen opnieuw tekenen als er echt iets verandert; wat je typt blijft staan. */

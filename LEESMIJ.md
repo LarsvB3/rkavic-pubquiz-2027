@@ -80,6 +80,9 @@ Namen, foto's, muziek en vragen die je zelf invult staan alleen in jouw browser 
 
 - Geen bouwstap. `index.html` is de tv, `telefoon.html` de telefoon.
 - Verhoog bij elke update de versie achter alle bestanden (`?v=JJJJMMDDx`) in beide html-bestanden.
+- Het ontwerp volgt RKAVIC: oranje, wit en zwart, met de Wolvenpot uit het clubembleem. Kleuren en lettergroottes staan bovenaan `css/host.css` en `css/telefoon.css`; alle tekeningen (wolven, voetballers, iconen, decor, confetti) in `js/kunst.js`.
+- De lettertypes in `fonts/` (Anton, Barlow, Barlow Condensed) zijn vrij te gebruiken onder de SIL Open Font License.
+- Draai de testreeks `opslag` los van de andere; onder drukte start het geluid te laat en lijkt de muziektest te mislukken.
 - Een nieuw spel is een module in `SPEL.spelen[id]`; zie `js/schermen.js`.
 - Verander je voorbeeldinhoud, schrijf dan een migratie; de regels staan in `js/opslag.js`.
 - Testen: `pip install aiohttp playwright`, start `python hulp/testserver.py` en draai `python hulp/test.py telefoons`, `categorie`, `dertig` en `opslag`. Chrome moet geïnstalleerd zijn.

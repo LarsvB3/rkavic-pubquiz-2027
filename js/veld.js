@@ -8,48 +8,44 @@
   const punt = (m, d) => ({ x: lerp(lerp(150, 60, d), lerp(1050, 1140, d), m / 100), y: lerp(170, 510, d) });
   const pad = l => l.map(([m, d], i) => { const p = punt(m, d); return (i ? 'L' : 'M') + p.x.toFixed(1) + ' ' + p.y.toFixed(1); }).join('');
   const diepte = (i, n) => (i + 0.75) / (n + 0.35);
-  const schaal = d => 0.72 + 0.4 * d;
-
-  /* Eenvoudige getekende voetballers; de voeten staan op (0,0). */
-  const KOP = {
-    karate: '<path d="M-17-112q-3-24 17-25t17 25l-4-9h-26z" fill="#2b1a12"/><circle cx="0" cy="-140" r="8" fill="#2b1a12"/><path d="M-9-93q9 8 18 0v5q-9 7-18 0z" fill="#2b1a12"/>',
-    beuk: '<path d="M-15-116q15-17 30 0-15-9-30 0z" fill="#fff" opacity=".35"/>',
-    kopstoot: '<path d="M-17-108q-5-28 17-28t17 28l-5-13q-12-5-24 0z" fill="#1b1512"/>'
-  };
-  const NR = { karate: 10, beuk: 3, kopstoot: 23 };
-  function pop(t) {
-    const f = t.figuur && S.fotos[t.figuur];
-    if (f) return `<image href="${S.esc(f)}" x="-70" y="-150" width="140" height="150" preserveAspectRatio="xMidYMax meet"/>`;
-    const k = S.kleurOk(t.kleur), huid = '#e9b48c';
-    return `<g stroke="#0b1712" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
-      <path d="M-14-36V-6h-10v6h20v-36zM14-36V-6h10v6H4v-36z" fill="${huid}"/><path d="M-15-20h12v14h-12zM15-20H3v14h12z" fill="${k}"/>
-      <path d="M-20-50h40l3 22H3l-3-8-3 8h-20z" fill="#fff"/>
-      <path d="M-22-84l-16 24 9 6 11-14zM22-84l16 24-9 6-11-14z" fill="${huid}"/>
-      <path d="M-24-86q24-8 48 0l9 16-11 6v18h-44v-18l-11-6z" fill="${k}"/>
-      <circle cx="0" cy="-106" r="19" fill="${huid}"/></g>${KOP[t.stijl] || ''}
-      <circle cx="-7" cy="-106" r="2.4"/><circle cx="7" cy="-106" r="2.4"/><path d="M-6-97q6 4 12 0" fill="none" stroke="#0b1712" stroke-width="2"/>
-      <text y="-56" text-anchor="middle" font-size="22" font-weight="800" fill="#0b1712">${NR[t.stijl] || 7}</text>`;
-  }
-  S.pop = t => `<svg class="rk-pop" viewBox="-75 -155 150 160" role="img" aria-label="${S.esc(t.pion)}">${pop(t)}</svg>`;
+  const schaal = d => 0.8 + 0.36 * d;
 
   function grond() {
-    let s = `<rect width="${W}" height="${H}" fill="#0c2a1c"/><path d="M0 0H${W}V150H0z" fill="#081a2b"/>`;
-    for (let r = 0; r < 4; r++) for (let i = 0; i < 60; i++) s += `<circle cx="${i * 20 + (r % 2) * 10}" cy="${52 + r * 22}" r="8" fill="${['#1b3550', '#24415f', '#173049', '#2b4a69'][(i * 7 + r * 3) % 4]}"/>`;
-    s += `<path d="M0 138H${W}V166H0z" fill="#10253a"/><text x="600" y="158" text-anchor="middle" font-size="18" letter-spacing="9" font-weight="700" fill="#cfe3f5">RKAVIC · PUBQUIZ 2027 · RKAVIC</text>`;
-    for (let i = 0; i < 10; i++) s += `<path d="${pad([[i * 10, 0], [i * 10 + 10, 0], [i * 10 + 10, 1], [i * 10, 1]])}Z" fill="${i % 2 ? '#2f8f4e' : '#28814a'}"/>`;
-    const l = d => `<path d="${d}" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="3"/>`;
+    const Z = '#17120e', X0 = -700, X1 = 1900, B = X1 - X0;
+    let s = `<defs><linearGradient id="rk-avond" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f26a0f"/><stop offset="1" stop-color="#ffc874"/></linearGradient></defs><path d="M${X0}-400h${B}V130H${X0}z" fill="url(#rk-avond)"/>`;
+    // bomen en lichtmasten achter de tribune
+    let b = `M${X0} 90`; for (let i = 0; i < 26; i++) b += `q50-${50 + (i * 37) % 45} 100 0`;
+    s += `<path d="${b}V140H${X0}z" fill="#c44d06"/>`;
+    for (const x of [-60, 330, 870, 1260]) s += `<path d="M${x - 3} 130l2-150h2l2 150z" fill="${Z}"/><rect x="${x - 34}" y="-52" width="68" height="34" fill="${Z}"/>${[0, 1, 2, 3].map(i => `<circle cx="${x - 24 + i * 16}" cy="-43" r="5.500" fill="#fff6df"/><circle cx="${x - 24 + i * 16}" cy="-27" r="5.500" fill="#fff6df"/>`).join('')}`;
+    // publiek in clubkleuren
+    s += `<path d="M${X0} 58h${B}v90H${X0}z" fill="${Z}"/>`;
+    const jas = ['#f57519', '#fff', '#f57519', '#3a2f26', '#ff9c45', '#f57519', '#d9560b'], huid = ['#efb68b', '#c98a5e', '#8a5a3c', '#f3c7a3'];
+    for (let r = 0; r < 3; r++) {
+      s += '<g class="rk-juich">';
+      for (let i = 0; i < 88; i++) { const x = X0 + i * 30 + (r % 2) * 15, y = 74 + r * 21, k = (i * 5 + r * 3) % 7; s += `<path d="M${x - 11} ${y + 22}q0-15 11-15t11 15z" fill="${jas[k]}"/><circle cx="${x}" cy="${y}" r="7" fill="${huid[(i * 3 + r) % 4]}"/>${(i * 7 + r) % 5 === 0 ? `<path d="M${x - 10} ${y + 9}l-3-16M${x + 10} ${y + 9}l3-16" stroke="${jas[k]}" stroke-width="4" stroke-linecap="round"/>` : ''}`; }
+      s += '</g>';
+    }
+    for (const x of [90, 560, 1050]) s += `<path d="M${x} 112V24" stroke="#fff" stroke-width="3"/><path d="M${x} 24q20-9 38 0t38 0v34q-19 8-38 0t-38 0z" fill="#f57519"/><path d="M${x} 35q20-9 38 0t38 0v11q-19 8-38 0t-38 0z" fill="#fff"/>`;
+    // reclameborden
+    const borden = ['RKAVIC', 'DE WOLVENPOT', 'SPORTPARK ESCAPADE', 'PUBQUIZ 2027'];
+    for (let i = 0; i < 9; i++) { const x = X0 + i * 290, w = i % 2; s += `<rect x="${x}" y="134" width="288" height="36" fill="${w ? '#fff' : '#f57519'}"/><text x="${x + 144}" y="161" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="24" fill="${Z}">${borden[(i + 1) % 4]}</text>`; }
+    // gras
+    s += `<path d="M${X0} 170h${B}v600H${X0}z" fill="#2c7d3c"/>`;
+    for (let i = 0; i < 10; i++) s += `<path d="${pad([[i * 10, 0], [i * 10 + 10, 0], [i * 10 + 10, 1], [i * 10, 1]])}Z" fill="${i % 2 ? '#43a653' : '#379447'}"/>`;
+    s += `<path d="${pad([[83, 0.2], [100, 0.2], [100, 0.8], [83, 0.8]])}Z" fill="#f57519"/>`;
+    const l = q => `<path d="${q}" fill="none" stroke="#fff" stroke-width="4"/>`;
     s += l(pad([[0, 0], [100, 0], [100, 1], [0, 1]]) + 'Z') + l(pad([[50, 0], [50, 1]]))
       + l(pad([[0, 0.2], [17, 0.2], [17, 0.8], [0, 0.8]])) + l(pad([[100, 0.2], [83, 0.2], [83, 0.8], [100, 0.8]]))
       + l(pad([[0, 0.35], [6, 0.35], [6, 0.65], [0, 0.65]])) + l(pad([[100, 0.35], [94, 0.35], [94, 0.65], [100, 0.65]]));
     const c = []; for (let a = 0; a <= 40; a++) c.push([50 + 9 * Math.cos(a * Math.PI / 20), 0.5 + 0.2 * Math.sin(a * Math.PI / 20)]);
     s += l(pad(c));
-    for (let m = 10; m < 100; m += 10) { const p = punt(m, 1); s += `<text x="${p.x}" y="${p.y + 28}" text-anchor="middle" font-size="19" font-weight="700" fill="#e9f5ec">${m}</text>`; }
+    for (let m = 10; m < 100; m += 10) { const p = punt(m, 1); s += `<text x="${p.x}" y="${p.y + 32}" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="24" fill="#fff">${m}</text>`; }
     for (const [m, r] of [[0, -1], [100, 1]]) {
-      const a = punt(m, 0.32), b = punt(m, 0.68), h = 92, z = 42 * r;
-      s += `<g stroke="#dfe9ef" stroke-width="1.2" opacity=".7">`;
-      for (let i = 0; i <= 8; i++) { const t = i / 8; s += `<path d="M${lerp(a.x, b.x, t)} ${lerp(a.y, b.y, t) - h}l${z} 22V${lerp(a.y, b.y, t)}" fill="none"/>`; }
-      for (let i = 0; i <= 5; i++) { const y = i * 14; s += `<path d="M${a.x + z} ${a.y - 70 + y}L${b.x + z} ${b.y - 70 + y}"/>`; }
-      s += `</g><path d="M${a.x} ${a.y}v${-h}L${b.x} ${b.y - h}v${h}" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round"/>`;
+      const a = punt(m, 0.3), e = punt(m, 0.7), h = 110, z = 46 * r;
+      s += `<path d="M${a.x} ${a.y - h}L${e.x} ${e.y - h}l${z} 26V${e.y}L${a.x + z} ${a.y}V${a.y - h + 26}z" fill="#fff" opacity=".16"/><g stroke="#fff" stroke-width="1.400" opacity=".8">`;
+      for (let i = 0; i <= 8; i++) { const t = i / 8; s += `<path d="M${lerp(a.x, e.x, t)} ${lerp(a.y, e.y, t) - h}l${z} 26V${lerp(a.y, e.y, t)}" fill="none"/>`; }
+      for (let i = 0; i <= 6; i++) { const y = i * 14; s += `<path d="M${a.x + z} ${a.y - 84 + y}L${e.x + z} ${e.y - 84 + y}"/>`; }
+      s += `</g><path d="M${a.x} ${a.y}v${-h}L${e.x} ${e.y - h}v${h}" fill="none" stroke="${Z}" stroke-width="13" stroke-linejoin="round"/><path d="M${a.x} ${a.y}v${-h}L${e.x} ${e.y - h}v${h}" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>`;
     }
     return s;
   }
@@ -62,8 +58,8 @@
     const P = {};
     teams.forEach((t, i) => {
       const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-      const naam = t.pion.length > 14 ? t.pion.slice(0, 13) + '…' : t.pion, b = Math.max(70, naam.length * 11 + 58);
-      g.innerHTML = `<ellipse rx="34" ry="9" fill="#000" opacity=".3"/><g class="lijf">${pop(t)}</g><g class="label" transform="translate(0 -172)"><rect x="${-b / 2}" y="-17" width="${b}" height="30" rx="5" fill="#07130f"/><rect x="${-b / 2}" y="-17" width="8" height="30" fill="${S.kleurOk(t.kleur)}"/><text class="t" y="5" text-anchor="middle" font-size="18" font-weight="700" fill="#fff"></text></g>`;
+      const naam = t.pion.length > 14 ? t.pion.slice(0, 13) + '…' : t.pion, b = Math.max(70, naam.length * 10.5 + 66);
+      g.innerHTML = `<ellipse rx="34" ry="9" fill="#000" opacity=".3"/><g class="lijf">${S.figuur(t)}</g><g class="label" transform="translate(0 -186)"><rect x="${-b / 2}" y="-18" width="${b}" height="32" rx="7" fill="#17120e"/><path d="M${-b / 2 + 7}-18h5v32h-5a7 7 0 0 1-7-7v-18a7 7 0 0 1 7-7z" fill="${S.kleurOk(t.kleur)}"/><text class="t" x="5" y="6" text-anchor="middle" font-size="22" font-weight="700" fill="#fff"></text></g>`;
       laag.appendChild(g);
       const d = diepte(i, teams.length);
       P[t.id] = { t, naam, g, lijf: g.querySelector('.lijf'), tx: g.querySelector('.t'), thuis: d, d, m: 0, op: 0, rot: 0, plat: 1, dx: 0 };
@@ -107,7 +103,7 @@
       const q = punt(p.m, p.d);
       let s = '';
       for (let i = 0; i < 18; i++) { const a = i * Math.PI / 9, r = i % 2 ? 48 : 92; s += (i ? 'L' : 'M') + (Math.cos(a) * r * 1.4).toFixed(0) + ' ' + (Math.sin(a) * r).toFixed(0); }
-      knal.innerHTML = `<g transform="translate(${q.x} ${q.y - 165}) scale(.72)"><path d="${s}Z" fill="#fff200" stroke="#0b1712" stroke-width="5"/><text y="13" text-anchor="middle" font-size="38" font-weight="900" fill="#c21807">${woord}</text></g>`;
+      knal.innerHTML = `<g transform="translate(${q.x} ${Math.max(75, q.y - 215)}) scale(.8)"><path d="${s}Z" fill="#fff" stroke="#17120e" stroke-width="7"/><text y="13" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="42" fill="#c23a00">${woord}</text></g>`;
       geluid('beng');
       setTimeout(() => { knal.innerHTML = ''; }, V.snel || V.dood ? 0 : 750);
     }

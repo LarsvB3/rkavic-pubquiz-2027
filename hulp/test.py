@@ -28,7 +28,7 @@ def ok(naam, x, extra=""):
 
 def luister(page, wie):
     page.on("pageerror", lambda e: (fouten.append(f"{wie}: {e}"), print("FOUT  pagina", wie, e)))
-    page.on("console", lambda m: m.type == "error" and (fouten.append(f"{wie}: {m.text}"), print("FOUT  console", wie, m.text, m.location)))
+    page.on("console", lambda m: m.type == "error" and "favicon.ico" not in str(m.location) and (fouten.append(f"{wie}: {m.text}"), print("FOUT  console", wie, m.text, m.location)))
 
 
 def host(b, w=1920, h=1080):

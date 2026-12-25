@@ -16,6 +16,7 @@
   };
   S.args = () => S.stand.scherm.args;
   S.teken = () => {
+    document.body.className = S.view.poster && S.view.poster() ? 'rk-isposter' : '';
     $('rk-scherm').innerHTML = S.view.render();
     S.kop();
     if (S.view.na) S.view.na();
@@ -31,10 +32,10 @@
     const el = $('rk-kop'), oud = {};
     el.querySelectorAll('[data-team]').forEach(x => { oud[x.dataset.team] = x.getBoundingClientRect(); });
     const stil = S.view.naam === 'voorbereiden';
-    el.innerHTML = `<button class="rk-merk" data-act="naarStart">RKAVIC <b>2027</b>${S.test ? '<i>TEST</i>' : ''}</button>
-      <div class="rk-standbalk">${stil ? '' : S.rang().map(r => `<span data-team="${esc(r.t.id)}" style="--kleur:${S.kleurOk(r.t.kleur)}"><i>${r.plek}</i>${esc(r.t.naam)}<b>${r.m} m</b></span>`).join('')}</div>
-      <nav><button data-act="vTelefoons" title="Telefoons beheren">Telefoons <b>${S.net.verbonden()}</b><kbd>T</kbd></button><button data-act="vPunten">Punten <kbd>P</kbd></button>
-      <button data-act="geluidWissel">Geluid ${S.geluid.aan ? 'aan' : 'uit'} <kbd>G</kbd></button><button data-act="volledig">Volledig scherm <kbd>F</kbd></button></nav>`;
+    el.innerHTML = `<button class="rk-merk" data-act="naarStart">${S.embleem()}${S.test ? '<i>Testmodus</i>' : ''}</button>
+      <div class="rk-standbalk">${stil ? '' : S.rang().map(r => `<span data-team="${esc(r.t.id)}" style="--kleur:${S.kleurOk(r.t.kleur)}"><i>${r.plek}</i>${S.kopje(r.t)}${esc(r.t.pion)}<b>${r.m} m</b></span>`).join('')}</div>
+      <nav><button data-act="vTelefoons" title="Telefoons" aria-label="Telefoons">${S.icoon('telefoon')}<b>${S.net.verbonden()}</b><kbd>T</kbd></button><button data-act="vPunten" title="Punten aanpassen" aria-label="Punten aanpassen">${S.icoon('punten')}<kbd>P</kbd></button>
+      <button data-act="geluidWissel" title="Geluid ${S.geluid.aan ? 'uitzetten' : 'aanzetten'}" aria-label="Geluid ${S.geluid.aan ? 'uitzetten' : 'aanzetten'}">${S.icoon(S.geluid.aan ? 'geluid' : 'stil')}<kbd>G</kbd></button><button data-act="volledig" title="Volledig scherm" aria-label="Volledig scherm">${S.icoon('scherm')}<kbd>F</kbd></button></nav>`;
     el.querySelectorAll('[data-team]').forEach(x => {
       const o = oud[x.dataset.team]; if (!o) return;
       const dx = o.left - x.getBoundingClientRect().left;
@@ -185,6 +186,7 @@
   S.herstart = () => { if (S.view && S.view.weg) S.view.weg(); S.view = null; S.net.herken(); const s = S.stand.scherm; S.ga(s.naam, s.args); };
   window.addEventListener('DOMContentLoaded', async () => {
     try {
+      $('rk-decor').innerHTML = S.decor();
       await S.startOpslag();
       const s = S.stand.scherm;
       S.ga(s.naam, s.args);
