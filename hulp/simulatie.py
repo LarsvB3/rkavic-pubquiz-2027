@@ -27,9 +27,15 @@ def avond(p):
                 if random.random() < s[t]:
                     bij(t, w)
     voor = pos[:]
-    for _ in range(random.randint(18, 26)):           # finale: buzzeren
-        t = random.choices(range(3), s)[0]
-        bij(t, p["fin"] if random.random() < s[t] + .05 else -p["fin"], True)
+    over = [0, 0, 1, 1, 2, 2]                         # finale: 6 > 4 > 3 > 2 > 1, winnaar pakt alles
+    for eruit in (2, 1, 1, 1):
+        punt = [0] * len(over)
+        for _ in range(random.randint(12, 18)):
+            i = random.choices(range(len(over)), [s[t] for t in over])[0]
+            punt[i] += 1 if random.random() < s[over[i]] + .05 else -1
+        rang = sorted(range(len(over)), key=lambda i: (punt[i], random.random()))
+        over = [t for i, t in enumerate(over) if i not in rang[:eruit]]
+    bij(over[0], p["fin"], True)
     return voor, pos
 
 
@@ -47,7 +53,6 @@ def toon(naam, p):
 
 if __name__ == "__main__":
     random.seed(1)
-    basis = dict(cat_n=6, cat_goed=8, cat_fout=4, voet_n=12, voet=3, muz_n=8, muz=3, team_n=8, team=3)
-    toon("Finale 3 m", {**basis, "fin": 3})
-    toon("Finale 4 m", {**basis, "fin": 4})
-    toon("Finale 5 m", {**basis, "fin": 5})
+    basis = dict(cat_n=6, cat_goed=8, cat_fout=4, voet_n=12, voet=3, muz_n=10, muz=3, team_n=8, team=3)
+    for m in (20, 25, 30):
+        toon(f"Finale {m} m", {**basis, "fin": m})

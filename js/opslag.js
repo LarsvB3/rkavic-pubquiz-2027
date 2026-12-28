@@ -3,7 +3,7 @@
   'use strict';
   const S = window.SPEL, V = S.VOOR;
 
-  S.VERSIE = 4;
+  S.VERSIE = 5;
   S.LIJSTEN = ['categorie', 'voetbal', 'muziek', 'team', 'finale'];
   S.MUZIEK = ['goed', 'pech', 'uitleg'];
 
@@ -21,7 +21,8 @@
     instellingen: { familie: false, pin: String(Math.floor(1000 + Math.random() * 9000)) },
     lijsten: Object.fromEntries(S.LIJSTEN.map(l => [l, (S.VOORBEELD[l] || []).join('\n')])),
     gespeeld: {},
-    muziek: { goed: [], pech: [], uitleg: [] }
+    muziek: { goed: [], pech: [], uitleg: [] },
+    muziekvragen: []   // ronde 3: vraag met eigen audio
   });
 
   S.nieuweStand = () => ({
@@ -52,6 +53,10 @@
     i.lijsten = Object.assign({}, n.lijsten, i.lijsten);
     i.gespeeld = Object.assign({}, i.gespeeld);
     i.muziek = Object.assign({}, n.muziek, i.muziek);
+    i.muziekvragen = (Array.isArray(i.muziekvragen) ? i.muziekvragen : []).filter(m => m && typeof m === 'object').map(m => ({
+      id: tekst(m.id, S.uid()), vraag: tekst(m.vraag, ''), goed: tekst(m.goed, ''), fout: [0, 1, 2].map(x => tekst((m.fout || [])[x], '')),
+      audio: m.audio && m.audio.id ? { id: String(m.audio.id), naam: tekst(m.audio.naam, 'Nummer'), begin: Number(m.audio.begin) || 0, duur: Number(m.audio.duur) || 0 } : null
+    }));
     return i;
   };
   S.normaalStand = ruw => Object.assign(S.nieuweStand(), ruw && typeof ruw === 'object' ? ruw : {});
@@ -67,7 +72,14 @@
     // 2 > 3: oranje is de clubkleur geworden, dus Stam kreeg rood; een zelfgekozen kleur blijft staan
     2: i => { (i.teams || []).forEach(t => { if (t.id === 'stam' && t.kleur === '#ff6a13') t.kleur = '#ff4438'; }); return i; },
     // 3 > 4: eerste voetbalvragen
-    3: i => { i.lijsten.voetbal = S.vervangVoorbeeld(i.lijsten.voetbal, [], S.VOORBEELD.voetbal); return i; }
+    3: i => { i.lijsten.voetbal = S.vervangVoorbeeld(i.lijsten.voetbal, [], S.VOORBEELD.voetbal); return i; },
+    // 4 > 5: finalevragen; regels uit de oude muzieklijst worden muziekvragen (de oude lijst blijft ook bewaard)
+    4: i => {
+      i.lijsten.finale = S.vervangVoorbeeld(i.lijsten.finale, [], S.VOORBEELD.finale);
+      const oud = String(i.lijsten.muziek || '').split('\n').map(r => r.split('|').map(x => x.trim())).filter(r => r[0]);
+      i.muziekvragen = (i.muziekvragen || []).concat(oud.map(r => ({ id: S.uid(), vraag: r[0], goed: r[1] || '', fout: r.slice(2, 5), audio: null })));
+      return i;
+    }
   };
 
   S.vervangVoorbeeld = (tekst, oud, nieuw) => {
@@ -161,7 +173,7 @@
     }
   };
   S.fotoSleutels = i => i.spelers.map(s => s.foto).concat(i.teams.map(t => t.figuur)).filter(Boolean);
-  S.muziekSleutels = i => S.MUZIEK.flatMap(k => (i.muziek[k] || []).map(m => m.id));
+  S.muziekSleutels = i => S.MUZIEK.flatMap(k => (i.muziek[k] || []).map(m => m.id)).concat(i.muziekvragen.map(m => m.audio && m.audio.id).filter(Boolean));
   S.mediaGebruikt = id => S.varianten().some(v => {
     const i = v.id === S.variant ? S.inhoud : S.normaalInhoud(lees('inhoud.' + v.id, null));
     return S.fotoSleutels(i).includes(id) || S.muziekSleutels(i).includes(id);
@@ -218,12 +230,14 @@
 
   /* ---------- Testmodus: alles in het geheugen, niets bewaard ---------- */
   S.startTest = aantal => {
-    const pin = S.inhoud.instellingen.pin;
+    const pin = S.inhoud.instellingen.pin, eigen = S.inhoud.muziekvragen;
     S.test = true;
     S.inhoud = S.nieuweInhoud();
     S.inhoud.instellingen.pin = pin;
+    // Eigen muziekvragen mogen mee, zodat je ze kunt proberen; er wordt niets bewaard.
+    S.inhoud.muziekvragen = eigen.length ? JSON.parse(JSON.stringify(eigen)) : Array.from({ length: 10 }, (_, i) => ({ id: 'tm' + i, vraag: `Muziekvraag ${i + 1}`, goed: `testantwoord ${i + 1}`, fout: i % 5 === 4 ? ['', '', ''] : ['fout 1', 'fout 2', 'fout 3'], audio: null }));
     S.inhoud.spelers = Array.from({ length: aantal }, (_, i) => ({ id: 'test' + (i + 1), naam: 'Testspeler ' + (i + 1), foto: null }));
-    S.inhoud.lijsten = Object.fromEntries(S.LIJSTEN.map(l => [l, Array.from({ length: 300 }, (_, i) => l === 'categorie' ? `Testcategorie ${i + 1} | ${Array.from({ length: 12 }, (_, k) => 'antwoord ' + (k + 1)).join('; ')}` : `Testvraag ${i + 1} | testantwoord ${i + 1}${l === 'voetbal' && i % 5 !== 4 ? ' | fout 1 | fout 2 | fout 3' : ''}`).join('\n')]));
+    S.inhoud.lijsten = Object.fromEntries(S.LIJSTEN.map(l => [l, Array.from({ length: 300 }, (_, i) => l === 'categorie' ? `Testcategorie ${i + 1} | ${Array.from({ length: 12 }, (_, k) => 'antwoord ' + (k + 1)).join('; ')}` : `Testvraag ${i + 1} | testantwoord ${i + 1}${l === 'voetbal' && i % 5 !== 4 ? ' | fout 1 | fout 2 | fout 3' : l === 'finale' ? ' | ' + (i % 3 + 1) : ''}`).join('\n')]));
     S.stand = S.nieuweStand();
     S.inhoud.spelers.forEach((s, i) => { S.stand.drinkers[s.id] = i % 2 === 0; });
   };

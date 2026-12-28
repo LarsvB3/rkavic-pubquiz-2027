@@ -104,7 +104,7 @@
     return a.length > 1 ? { vraag, goed: a[0], fout: a.slice(1) } : { vraag, goed: a[0].split(';')[0].trim(), ook: a[0].split(';').map(x => x.trim()).filter(Boolean), fout: [] };
   };
   S.regels = naam => S.inhoud.lijsten[naam].split('\n').map(r => r.trim()).filter(Boolean);
-  S.goedeRegel = (naam, r) => naam === 'team' ? r.length > 3 : naam === 'voetbal' ? S.leesVraag(r) !== null : /^[^|]+\|\s*\S/.test(r);
+  S.goedeRegel = (naam, r) => naam === 'voetbal' || naam === 'team' ? S.leesVraag(r) !== null : naam === 'finale' ? S.leesFinale(r) !== null : /^[^|]+\|\s*\S/.test(r);
   /* Geeft de volgende bruikbare regel en onthoudt waar we zijn, zodat er niets herhaald wordt. */
   S.volgendeRegel = naam => {
     const r = S.regels(naam), g = S.inhoud.gespeeld;
@@ -115,5 +115,28 @@
     }
     return null;
   };
-  S.MINIMUM = { categorie: 10, voetbal: 40, muziek: 20, team: 15, finale: 200 };
+  /* Finale: "Vraag | antwoord | niveau", met 1 = makkelijk, 2 = gemiddeld, 3 = moeilijk (leeg = 2). */
+  S.leesFinale = r => {
+    const d = String(r).split('|').map(x => x.trim());
+    return d.length < 2 || d.length > 3 || !d[0] || !d[1] || (d[2] && !/^[123]$/.test(d[2])) ? null : { vraag: d[0], goed: d[1], niveau: Number(d[2]) || 2 };
+  };
+  S.volgendeFinale = niveau => {
+    const alles = S.regels('finale').map(S.leesFinale).filter(Boolean), deel = alles.filter(x => x.niveau === niveau);
+    const l = deel.length ? deel : alles, k = 'finale' + niveau, g = S.inhoud.gespeeld;
+    if (!l.length) return null;
+    const i = (g[k] || 0) % l.length;
+    g[k] = i + 1; S.bewaarInhoud();
+    return l[i];
+  };
+  /* Muziekvragen: { id, vraag, goed, fout: ['', '', ''], audio: { id, naam, begin, duur } | null } */
+  S.muziekKlaar = () => S.inhoud.muziekvragen.filter(m => m.vraag.trim() && m.goed.trim());
+  S.volgendeMuziek = () => {
+    const l = S.muziekKlaar(), g = S.inhoud.gespeeld;
+    if (!l.length) return null;
+    const i = (g.muziek || 0) % l.length, m = l[i], goed = m.goed.split(';').map(x => x.trim()).filter(Boolean);
+    g.muziek = i + 1; S.bewaarInhoud();
+    const fout = [...new Set(m.fout.map(x => x.trim()).filter(x => x && x.toLowerCase() !== goed[0].toLowerCase()))];
+    return { vraag: m.vraag.trim(), goed: goed[0], ook: goed, fout, audio: m.audio };
+  };
+  S.MINIMUM = { categorie: 10, voetbal: 40, muziek: 10, team: 8, finale: 200 };
 })();

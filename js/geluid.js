@@ -58,7 +58,8 @@
   const DEUN = {
     goed: [523, 523, 523, 698, 880, 784, 698, 784, 880, 698, 1047],
     pech: [392, 370, 349, 330, 311, 294, 277, 262],
-    uitleg: [392, 494, 587, 494, 440, 523, 659, 523]
+    uitleg: [392, 494, 587, 494, 440, 523, 659, 523],
+    vraag: [523, 659, 784, 659, 523, 659, 784, 1047, 784, 659, 523]   // alleen in de testmodus
   };
   const M = S.muziek = { bezig: null };
   let speler = null, nummer = 0;
@@ -70,7 +71,7 @@
     if (!p) return;
     clearTimeout(p.klok); clearInterval(p.lus);
     if (!p.audio) return;
-    const uit = () => { p.audio.pause(); URL.revokeObjectURL(p.url); };
+    const uit = () => { p.audio.pause(); setTimeout(() => URL.revokeObjectURL(p.url), 5000); };   // later, want hij kan nog aan het laden zijn
     if (!ms) return uit();
     const v = p.audio.volume, t0 = Date.now();
     const f = setInterval(() => {
@@ -85,7 +86,7 @@
     return n.length * st;
   }
 
-  /* Speelt het volgende nummer van deze soort. Geeft de duur in seconden (0 = onbekend/doorlopend).
+  /* Speelt het volgende nummer van deze soort. Geeft de duur in seconden (0 = onbekend/doorlopend, null = intussen gestopt).
      Met 'item' speelt precies dat nummer, bijvoorbeeld om te proberen. */
   M.speel = async (soort, item, opEinde) => {
     M.stop(0);
@@ -100,8 +101,9 @@
       S.bewaar();
     }
     if (m) blob = await S.media.pak(m.id).catch(() => null);
-    if (nr !== nummer) return 0;
+    if (nr !== nummer) return null;
     const lus = soort === 'uitleg' && !item;
+    if (!blob && soort === 'vraag' && item) return 0;
     if (!blob) {
       speler = {}; M.bezig = soort;
       const d = deuntje(soort);
@@ -119,10 +121,11 @@
     a.addEventListener('ended', klaar);
     try {
       await new Promise((ok, nee) => { a.onloadedmetadata = ok; a.onerror = () => nee(new Error('onleesbaar')); });
+      if (nr !== nummer) return null;   // gestopt tijdens het laden
       if (begin < a.duration) a.currentTime = begin;
       await a.play();
-    } catch (e) { if (speler === p) M.stop(0); return 0; }
-    if (nr !== nummer) return 0;
+    } catch (e) { if (speler !== p) return null; M.stop(0); return 0; }
+    if (nr !== nummer) return null;
     const over = a.duration - begin, duur = Number(m.duur) > 0 ? Math.min(Number(m.duur), over) : over;
     if (Number(m.duur) > 0 && m.duur < over) p.klok = setTimeout(klaar, duur * 1000);
     return duur;
@@ -166,14 +169,15 @@
   T.start = o => {
     T.stop();
     while (nu) S.moment.sluit();
-    M.stop(0);
+    if (!o.muziekDoor) M.stop(0);
     Object.assign(T, { loopt: true, rest: o.rest || o.duur, duur: o.duur, o, eind: S.nu() + (o.rest || o.duur) * 1000, tik: 0 });
     tk = setInterval(loop, 50);
   };
+  const o_stil = () => T.o.muziekDoor && !!M.bezig;
   function loop() {
     T.rest = Math.max(0, (T.eind - S.nu()) / 1000);
     if (S.nu() >= T.tik) {
-      E.tik(1 - T.rest / T.duur);
+      if (!o_stil() || T.rest <= 5) E.tik(1 - T.rest / T.duur);   // muziek niet storen met getik
       T.tik = S.nu() + (T.rest > 30 ? 1000 : T.rest > 10 ? 500 : 250);
     }
     if (T.o.tik) T.o.tik(T.rest);

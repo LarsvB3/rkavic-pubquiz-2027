@@ -161,6 +161,7 @@
   B.druk = (sp, tijd) => {
     if (!B.open || !B.mag(sp) || B.drukken.some(d => d.sp.id === sp.id)) return;
     const t = Number(tijd);
+    if (t < B.sinds - 300) return;   // hoorde nog bij de vorige vraag
     B.drukken.push({ sp, t: S.klem(Number.isFinite(t) ? t : S.nu(), B.sinds, S.nu()) });
     if (!B.klok) B.klok = setTimeout(() => {
       const d = B.drukken.sort((a, b) => a.t - b.t), f = B.opWinnaar;

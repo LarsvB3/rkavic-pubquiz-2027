@@ -3,7 +3,7 @@
 Een pubquiz voor een voetbalteam. De laptop hangt aan de tv, iedereen speelt mee met zijn eigen telefoon.
 Drie teams lopen over een voetbalveld van 100 meter: één punt is één meter.
 
-**Stand van zaken:** het fundament, ronde 1 (categorieronde) en ronde 2 (profvoetbalkennis) werken. Bij ronde 3 t/m 5 geef je de punten nog met de hand, zodat je de hele avond al kunt doorlopen.
+**Stand van zaken:** alle vijf de rondes werken. Jij vult zelf nog de vragen van ronde 3 (muziek) en ronde 4 (ken je team) in.
 
 ## Voor de avond
 
@@ -62,6 +62,27 @@ Heeft een team geen telefoon, dan klik je zelf op de letter. Bij een open vraag 
 
 Er staan 60 vragen klaar, waarvan 12 open vragen. Een eigen meerkeuzevraag schrijf je als `Vraag | goed antwoord | fout | fout | fout`; het spel husselt de antwoorden. Een open vraag schrijf je als `Vraag | antwoord; andere schrijfwijze`. Ook hier gaat een nieuw spel verder waar je gebleven was; begin na het oefenen weer bij regel 1.
 
+**Ronde 3: voetbalmuziek.** Tien vragen met je eigen muziek.
+1. Ga naar **Voorbereiden > 3 Muziek** en kies **Vragen openen** en dan **Nummers toevoegen**. Je kunt tien bestanden tegelijk kiezen; per bestand komt er een vraag bij.
+2. Vul per nummer de vraag en het goede antwoord in, en als je wilt drie foute antwoorden. Laat je die leeg, dan typen de teams zelf een antwoord.
+3. Met **Begin** (bijvoorbeeld `0:45`) sla je een intro over. Met **Speelduur** stopt de muziek vanzelf. **Afspelen** laat horen hoe het klinkt.
+4. Tijdens de quiz start de muziek zodra de vraag in beeld komt. Ze speelt door terwijl de klok loopt. `R` of **Opnieuw afspelen** begint opnieuw, `S` of **Muziek stoppen** zet haar stil. Dat kan ook op je eigen telefoon.
+5. Per team geeft één vaste telefoon het antwoord: het eerste teamlid dat verbonden is. Verder gaat alles als in ronde 2.
+
+De muziek staat alleen in de browser van jouw laptop. Neem haar mee naar een andere laptop met een back-up.
+
+**Ronde 4: ken je team.** Acht vragen, gespeeld als ronde 2, maar met één vaste telefoon per team. Schrijf in **Voorbereiden > 4 Ken je team** per regel `Vraag | goed antwoord`. Is het antwoord de naam van een speler, dan kiest het spel er drie andere spelers bij. Zelf foute antwoorden geven kan ook: `Vraag | goed | fout | fout | fout`.
+
+**Ronde 5: snelheidsfinale.** Elk team stuurt twee spelers naar voren. Zij hebben elk hun eigen telefoon nodig.
+1. Elk team kiest de spelers op de telefoon. Jij kunt ze ook op de tv aanklikken.
+2. Een ronde duurt 100 seconden. Lees de vraag voor; wie het eerst drukt, mag antwoorden. De klok loopt door.
+3. Beoordeel met `G` (goed, +1) of `F` (fout, −1 en een slok), of op je telefoon. Daar staat ook het antwoord. Weet niemand het, dan geeft `spatie` de volgende vraag. `H` draait je laatste oordeel om, `Enter` pauzeert.
+4. Na ronde 1 vallen de twee laagste scores af, daarna steeds één. Iedereen begint elke ronde weer op nul.
+5. Staan er spelers gelijk op de laatste plek, dan volgt een beslissing zonder klok: goed is door, fout is eruit.
+6. Wie overblijft, pakt alle 25 meter voor het team. Een team kan nu voorbij de 83 meter.
+
+Werkt een telefoon niet, klik dan op het vak van de speler of druk op `1` t/m `6`. Er staan 355 vragen klaar op drie niveaus, van makkelijk naar moeilijk. Een eigen vraag schrijf je als `Vraag | antwoord | niveau`, met niveau 1, 2 of 3.
+
 **Adtjes.**
 - De winnaar van een ronde deelt er zoveel uit als het team drinkers heeft.
 - De verliezer neemt er sowieso één.
@@ -97,7 +118,7 @@ Namen, foto's, muziek en vragen die je zelf invult staan alleen in jouw browser 
 - Draai de testreeks `opslag` los van de andere; onder drukte start het geluid te laat en lijkt de muziektest te mislukken.
 - Een nieuw spel is een module in `SPEL.spelen[id]`; zie `js/schermen.js`.
 - Verander je voorbeeldinhoud, schrijf dan een migratie; de regels staan in `js/opslag.js`.
-- Testen: `pip install aiohttp playwright`, start `python hulp/testserver.py` en draai `python hulp/test.py telefoons`, `categorie`, `voetbal`, `dertig` en `opslag`. Chrome moet geïnstalleerd zijn.
+- Testen: `pip install aiohttp playwright`, start `python hulp/testserver.py` en draai `python hulp/test.py telefoons`, `categorie`, `voetbal`, `muziek`, `finale`, `dertig` en `opslag`. Chrome moet geïnstalleerd zijn.
 - Puntenverdeling narekenen: `python hulp/simulatie.py`.
 
 ### Voorstel voor de punten
@@ -106,8 +127,8 @@ Namen, foto's, muziek en vragen die je zelf invult staan alleen in jouw browser 
 |---|---|
 | Categorie, 6 beurten | gehaald +8, niet gehaald −4 |
 | Voetbalkennis, 12 vragen | goed +3 |
-| Muziek, 8 vragen | goed +3 |
+| Muziek, 10 vragen | goed +3 |
 | Ken je team, 8 vragen | goed +3 |
-| Finale, 2 minuten | goed +5, fout −5 |
+| Finale | de laatste speler wint +25 voor zijn team |
 
 In 20.000 nagespeelde avonden staat de koploper voor de finale gemiddeld op 68 meter. In 31% van de avonden wisselt de winnaar nog tijdens de finale. De winnaar eindigt gemiddeld op 87 meter en haalt in 22% van de avonden de 100.

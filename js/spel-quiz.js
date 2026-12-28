@@ -1,24 +1,47 @@
-/* Ronde 2: voetbalkennis.
+/* Ronde 2, 3 en 4: vragen die alle teams tegelijk beantwoorden.
    Per vraag: lees (voorlezen) > open (30 s antwoorden) > dicht > antwoord.
-   Per team geeft steeds een ander lid het antwoord: de aanvoerder van die vraag. */
+   Ronde 2: elke vraag antwoordt een ander teamlid. Ronde 3 en 4: één vaste telefoon per team.
+   Ronde 3: bij de vraag speelt eigen muziek, die opnieuw kan worden afgespeeld. */
 (function () {
   'use strict';
   const S = window.SPEL, esc = S.esc;
-  const VRAGEN = 12, SECONDEN = 30, GOED = 3, LETTERS = 'ABCD';
+  const SECONDEN = 30, GOED = 3, LETTERS = 'ABCD';
   const D = () => S.stand.ronde.data;
   const knop = (act, w, label, toets, hoofd) => `<button class="rk-knop ${hoofd ? 'rk-hoofd' : ''}" data-act="${act}" data-w="${esc(w)}">${label}${toets ? ` <kbd>${toets}</kbd>` : ''}</button>`;
   const bewaarTeken = () => { S.bewaar(); S.teken(); };
   const kleur = t => `--kleur:${S.kleurOk(t.kleur)}`;
 
+  S.maakQuiz = o => {
   function nieuweVraag(nr) {
-    const r = S.volgendeRegel('voetbal'), v = r && S.leesVraag(r);
-    const d = S.stand.ronde.data = { nr, stap: v ? 'lees' : 'leeg', antw: {}, uit: {}, rest: SECONDEN, pauze: false };
-    if (v) Object.assign(d, { vraag: v.vraag, goed: v.goed, ook: v.ook || [], opties: v.fout.length ? S.schud([v.goed].concat(v.fout)) : null });
+    const v = o.volgende(), max = nr ? D().max : Math.min(o.vragen, o.aantal());
+    const d = S.stand.ronde.data = { nr, max, stap: v ? 'lees' : 'leeg', antw: {}, uit: {}, rest: SECONDEN, pauze: false };
+    if (v) Object.assign(d, { vraag: v.vraag, goed: v.goed, ook: v.ook || [], audio: v.audio || null, opties: v.fout.length ? S.schud([v.goed].concat(v.fout)) : null });
     bewaarTeken();
+    if (o.muziek) speel();
   }
+
+  /* ---------- Muziek bij de vraag ---------- */
+  const klinkt = () => S.muziek.bezig === 'vraag';
+  function toonMuziek() {
+    const el = document.getElementById('rk-vmuziek');
+    if (el) { el.classList.toggle('rk-speelt', klinkt()); el.querySelector('b').textContent = klinkt() ? 'Luister goed' : 'De muziek staat stil'; }
+    S.ververs();
+  }
+  async function speel() {
+    const d = D();
+    if (!o.muziek || !d.vraag) return;
+    if (!S.geluid.aan) return S.melding('Het geluid staat uit. Zet het aan met de knop bovenin.');
+    if (!d.audio && !S.test) return S.melding('Bij deze vraag staat geen muziek.');
+    const bezig = S.muziek.speel('vraag', d.audio, toonMuziek);
+    const duur = await bezig;
+    if (D() === d && duur === 0 && !klinkt() && S.geluid.aan) S.melding('Dit nummer kan niet worden afgespeeld.', 'fout');
+    toonMuziek();
+  }
+  const stil = () => { S.muziek.stop(400); toonMuziek(); };
 
   /* De aanvoerder schuift elke vraag een plek op. Zonder telefoon neemt de volgende het over. */
   function aanvoerder(tid) {
+    if (!o.wissel) return S.bediener(tid);
     const l = S.leden(tid);
     for (let i = 0; i < l.length; i++) { const s = l[(D().nr + i) % l.length]; if (S.net.spelerVerbonden(s.id)) return s; }
     return null;
@@ -37,7 +60,7 @@
 
   function klok() {
     S.timer.start({
-      duur: SECONDEN, rest: D().rest,
+      duur: SECONDEN, rest: D().rest, muziekDoor: o.muziek,
       tik: r => {
         const d = D(), s = Math.ceil(r), el = document.getElementById('rk-vklok');
         if (el && el.textContent !== String(s)) { el.textContent = s; el.classList.toggle('rk-krap', s <= 5); }
@@ -55,7 +78,7 @@
     if (u) { if (u.boek) S.wegBoek(u.boek); else S.stand.slokken[t.id]--; }
     d.uit[t.id] = { goed, boek: null };
     if (goed) {
-      S.boek({ team: t.id, punten: GOED, reden: `Voetbal: ${d.vraag}`, spel: 'voetbal' });
+      S.boek({ team: t.id, punten: GOED, reden: `${o.kort}: ${d.vraag}`, spel: o.id });
       d.uit[t.id].boek = S.stand.boek[S.stand.boek.length - 1].id;
     } else S.slok(t.id);
   }
@@ -86,13 +109,13 @@
     else if (d.stap === 'open' && d.pauze) pauze();
     else if (d.stap === 'open') { S.timer.stop(); d.stap = 'dicht'; bewaarTeken(); }
     else if (d.stap === 'dicht') toon();
-    else if (d.stap === 'antwoord' && d.nr + 1 < VRAGEN) nieuweVraag(d.nr + 1);
+    else if (d.stap === 'antwoord' && d.nr + 1 < d.max) nieuweVraag(d.nr + 1);
     else return false;
     return true;
   }
 
   /* ---------- Tv ---------- */
-  const opties = d => `<ol class="rk-vopties">${d.opties.map((o, i) => `<li class="${d.stap === 'antwoord' ? (o === d.goed ? 'rk-raak' : 'rk-mis') : ''}"><i>${LETTERS[i]}</i><span>${esc(o)}</span></li>`).join('')}</ol>`;
+  const opties = d => `<ol class="rk-vopties">${d.opties.map((x, i) => `<li class="${d.stap === 'antwoord' ? (x === d.goed ? 'rk-raak' : 'rk-mis') : ''}"><i>${LETTERS[i]}</i><span>${esc(x)}</span></li>`).join('')}</ol>`;
   const open = d => d.stap === 'antwoord' ? `<p class="rk-vopen rk-raak">${esc(d.goed)}</p>` : '<p class="rk-vopen">Open vraag: typ het antwoord</p>';
   const gaf = (d, t) => {
     const a = d.antw[t.id];
@@ -103,42 +126,44 @@
     const a = aanvoerder(t.id), u = d.uit[t.id], er = d.antw[t.id] !== undefined;
     const s = d.stap === 'antwoord'
       ? `<b class="rk-vuit">${(u.goed ? S.icoon('klaar') : '')}${u.goed ? `+${GOED} meter` : `Fout: ${S.woord().slok}`}</b><small>${esc(gaf(d, t))}</small><button class="rk-klein" data-act="vWissel" data-w="${esc(t.id)}">${u.goed ? 'Toch fout' : 'Toch goed'}</button>`
-      : `<b class="rk-vuit">${d.stap === 'lees' ? 'Klaar?' : er ? 'Antwoord is binnen' : d.stap === 'dicht' ? 'Geen antwoord' : 'Overlegt…'}</b><small>${a ? `${esc(a.naam)} antwoordt` : 'Geen telefoon verbonden'}</small>${!a && d.stap === 'open' && d.opties ? `<div class="rk-rij rk-midden">${d.opties.map((o, i) => `<button class="rk-klein ${d.antw[t.id] === o ? 'rk-actief' : ''}" data-act="vKies" data-w="${esc(t.id)}|${i}">${LETTERS[i]}</button>`).join('')}</div>` : ''}`;
+      : `<b class="rk-vuit">${d.stap === 'lees' ? 'Klaar?' : er ? 'Antwoord is binnen' : d.stap === 'dicht' ? 'Geen antwoord' : 'Overlegt…'}</b><small>${a ? `${esc(a.naam)} antwoordt` : 'Geen telefoon verbonden'}</small>${!a && d.stap === 'open' && d.opties ? `<div class="rk-rij rk-midden">${d.opties.map((x, i) => `<button class="rk-klein ${d.antw[t.id] === x ? 'rk-actief' : ''}" data-act="vKies" data-w="${esc(t.id)}|${i}">${LETTERS[i]}</button>`).join('')}</div>` : ''}`;
     return `<div class="${er && d.stap !== 'antwoord' ? 'rk-vbinnen' : ''} ${u ? (u.goed ? 'rk-vgoed' : 'rk-vfout') : ''}" style="${kleur(t)}">${S.pop(t)}<div><h2>${esc(t.naam)}</h2>${s}</div></div>`;
   };
   const scherm = d => d.stap === 'leeg' ? '<h1>Er staan geen vragen in Voorbereiden</h1><p>Vul ze aan, of ga door naar de uitslag.</p>'
-    : `<div class="rk-vkop"><span class="rk-rondenr">Vraag ${d.nr + 1} van ${VRAGEN}</span>${d.stap === 'open' || d.stap === 'dicht' ? `<output id="rk-vklok" class="${d.rest <= 5 && d.stap === 'open' ? 'rk-krap' : ''}">${d.rest}</output>` : ''}</div>
+    : `<div class="rk-vkop"><span class="rk-rondenr">Vraag ${d.nr + 1} van ${d.max}</span>${o.muziek ? `<span id="rk-vmuziek" class="rk-vmuziek ${klinkt() ? 'rk-speelt' : ''}"><i></i><i></i><i></i><i></i><i></i><b>${klinkt() ? 'Luister goed' : 'De muziek staat stil'}</b></span>` : ''}${d.stap === 'open' || d.stap === 'dicht' ? `<output id="rk-vklok" class="${d.rest <= 5 && d.stap === 'open' ? 'rk-krap' : ''}">${d.rest}</output>` : ''}</div>
       <h1 class="rk-vvraag">${esc(d.vraag)}</h1>
       <div class="rk-vtijd"><i id="rk-vbalk" style="width:${d.stap === 'lees' ? 100 : d.stap === 'open' ? d.rest / SECONDEN * 100 : 0}%"></i></div>
       ${d.stap === 'lees' ? `<p class="rk-vopen">${d.opties ? 'Straks zie je de antwoorden' : 'Dit is een open vraag'}</p>` : d.opties ? opties(d) : open(d)}
       <div class="rk-vteams">${S.inhoud.teams.map(t => teamvak(d, t)).join('')}</div>`;
-  const laatste = d => d.nr + 1 >= VRAGEN;
+  const laatste = d => d.nr + 1 >= d.max;
   const label = d => ({ lees: 'Start de klok', open: d.pauze ? 'Klok verder' : 'Antwoorden sluiten', dicht: 'Toon het antwoord', antwoord: laatste(d) ? 'Naar de uitslag' : 'Volgende vraag', leeg: 'Naar de uitslag' })[d.stap];
 
-  S.spelen.voetbal = {
+  S.spelen[o.id] = {
     eigenKnoppen: true,
     zacht: () => ['lees', 'open', 'dicht'].includes(D().stap),
     begin: () => nieuweVraag(0),
-    render: () => { const d = D(); return d.stap ? `<div class="rk-vraag rk-v-${d.stap}">${scherm(d)}</div><div class="rk-rij rk-onder rk-midden">${d.stap === 'open' && !d.pauze ? knop('vPauze', '', 'Pauze', 'Enter') : ''}${d.stap === 'leeg' || (d.stap === 'antwoord' && laatste(d)) ? knop('rVerder', '', label(d), 'spatie', true) : knop('vVerder', '', label(d), 'spatie', true)}</div>` : ''; },
+    render: () => { const d = D(); return d.stap ? `<div class="rk-vraag rk-v-${d.stap}">${scherm(d)}</div><div class="rk-rij rk-onder rk-midden">${o.muziek && d.vraag ? knop('vSpeel', '', 'Opnieuw afspelen', 'R') + knop('vStil', '', 'Muziek stoppen', 'S') : ''}${d.stap === 'open' && !d.pauze ? knop('vPauze', '', 'Pauze', 'Enter') : ''}${d.stap === 'leeg' || (d.stap === 'antwoord' && laatste(d)) ? knop('rVerder', '', label(d), 'spatie', true) : knop('vVerder', '', label(d), 'spatie', true)}</div>` : ''; },
     na: () => { const d = D(); if (d.stap === 'open' && !d.pauze && !S.timer.loopt) klok(); },
-    weg: () => { const d = D(); if (d.stap === 'open' && !d.pauze) { d.pauze = true; S.bewaar(); } },
+    weg: () => { const d = D(); if (o.muziek) S.muziek.stop(300); if (d.stap === 'open' && !d.pauze) { d.pauze = true; S.bewaar(); } },
     act: {
-      vVerder: verder, vPauze: pauze, vWissel: wissel,
-      vKies: w => { const [t, i] = w.split('|'), o = D().opties; if (o && o[i]) antwoord(t, o[i]); }
+      vVerder: verder, vPauze: pauze, vWissel: wissel, vSpeel: speel, vStil: stil,
+      vKies: w => { const [t, i] = w.split('|'), l = D().opties; if (l && l[i]) antwoord(t, l[i]); }
     },
     toets: e => {
       if (e.key === ' ') return verder();
+      if (o.muziek && e.key.toLowerCase() === 'r') { speel(); return true; }
+      if (o.muziek && e.key.toLowerCase() === 's') { stil(); return true; }
       if (e.key === 'Enter' && D().stap === 'open') { pauze(); return true; }
     },
     tel: (sp, t) => {
       const d = D(); if (!t || !d.stap || d.stap === 'leeg') return null;
       const a = aanvoerder(t.id), ik = a && a.id === sp.id, mijn = d.antw[t.id];
-      if (d.stap === 'lees') return { kop: `Vraag ${d.nr + 1}`, tekst: `Luister goed. ${ik ? 'Jij geeft zo het antwoord voor je team!' : a ? `${a.naam} geeft het antwoord.` : ''}` };
+      if (d.stap === 'lees') return { kop: `Vraag ${d.nr + 1}`, tekst: `${o.muziek ? 'Luister naar de muziek.' : 'Luister goed.'} ${ik ? 'Jij geeft zo het antwoord voor je team!' : a ? `${a.naam} geeft het antwoord.` : ''}` };
       if (d.stap === 'open') {
         const v = { kop: ik ? 'Jij geeft het antwoord' : 'Overleg met je team', tekst: `${d.vraag}${mijn !== undefined ? ` Jullie antwoord: ${mijn}.` : ''}`, blokken: [] };
         if (ik) {
           v.tekst += mijn !== undefined ? ' Je kunt het nog veranderen.' : '';
-          v.blokken.push(d.opties ? { b: 'knoppen', knoppen: d.opties.map((o, i) => ({ act: 'kies', w: d.nr + '|' + i, label: `${LETTERS[i]}. ${o}`, stijl: mijn === o ? 'hoofd' : '' })) }
+          v.blokken.push(d.opties ? { b: 'knoppen', knoppen: d.opties.map((x, i) => ({ act: 'kies', w: d.nr + '|' + i, label: `${LETTERS[i]}. ${x}`, stijl: mijn === x ? 'hoofd' : '' })) }
             : { b: 'invoer', act: 'typ', sleutel: 'v' + d.nr, plek: 'Jullie antwoord', label: mijn !== undefined ? 'Antwoord veranderen' : 'Antwoord versturen' });
         } else if (a) v.tekst += ` ${a.naam} vult het in.`;
         return v;
@@ -154,14 +179,27 @@
       else if (act === 'typ' && !d.opties) { const x = String(w).trim().slice(0, 60); if (x) antwoord(t.id, x); }
     },
     leider: () => {
-      const d = D(), h = { kop: d.stap === 'leeg' ? 'Geen vragen' : `Vraag ${d.nr + 1} van ${VRAGEN}`, tekst: d.vraag, verder: label(d), blokken: [] };
+      const d = D(), h = { kop: d.stap === 'leeg' ? 'Geen vragen' : `Vraag ${d.nr + 1} van ${d.max}`, tekst: d.vraag, verder: label(d), blokken: [] };
       if (!d.vraag) return h;
       h.blokken.push({ b: 'geheim', tekst: `Goed: ${d.goed}` });
       if (d.stap === 'open' || d.stap === 'dicht') h.blokken.push({ b: 'geheim', tekst: S.inhoud.teams.map(t => `${t.pion}: ${d.antw[t.id] === undefined ? 'nog niets' : d.antw[t.id]}`).join(' · ') });
+      if (o.muziek) h.blokken.push({ b: 'knoppen', raster: true, knoppen: [{ act: 'speel', w: '', label: 'Opnieuw afspelen' }, { act: 'stil', w: '', label: 'Muziek stoppen', uit: !klinkt() }] });
       if (d.stap === 'open' && !d.pauze) h.blokken.push({ b: 'knoppen', knoppen: [{ act: 'pauze', w: '', label: 'Pauze' }] });
       if (d.stap === 'antwoord') h.blokken.push({ b: 'knoppen', knoppen: S.inhoud.teams.map(t => ({ act: 'wissel', w: t.id, label: `${t.pion}: ${d.uit[t.id].goed ? 'goed. Toch fout?' : 'fout. Toch goed?'}` })) });
       return h;
     },
-    opLeider: (act, w) => { if (act === 'pauze') pauze(); else if (act === 'wissel') wissel(w); }
+    opLeider: (act, w) => { if (act === 'pauze') pauze(); else if (act === 'speel') speel(); else if (act === 'stil') stil(); else if (act === 'wissel') wissel(w); }
   };
+  };
+
+  const uitLijst = (id, bewerk) => ({ aantal: () => S.regels(id).filter(r => S.goedeRegel(id, r)).length, volgende: () => { const r = S.volgendeRegel(id), v = r && S.leesVraag(r); return v && bewerk ? bewerk(v) : v; } });
+  /* Is het antwoord een speler, dan zijn drie andere spelers de foute antwoorden. */
+  const metNamen = v => {
+    const naam = s => s.naam.trim().toLowerCase(), goed = v.goed.toLowerCase();
+    if (v.fout.length || !S.inhoud.spelers.some(s => naam(s) === goed)) return v;
+    return Object.assign(v, { fout: S.schud(S.inhoud.spelers.filter(s => naam(s) !== goed)).slice(0, 3).map(s => s.naam) });
+  };
+  S.maakQuiz(Object.assign({ id: 'voetbal', kort: 'Voetbal', vragen: 12, wissel: true }, uitLijst('voetbal')));
+  S.maakQuiz({ id: 'muziek', kort: 'Muziek', vragen: 10, muziek: true, aantal: () => S.muziekKlaar().length, volgende: S.volgendeMuziek });
+  S.maakQuiz(Object.assign({ id: 'team', kort: 'Ken je team', vragen: 8 }, uitLijst('team', metNamen)));
 })();

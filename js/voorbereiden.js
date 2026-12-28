@@ -5,7 +5,7 @@
   const TABS = [['spelers', 'Spelers'], ['teams', 'Teams'], ['categorie', '1 Categorie'], ['voetbal', '2 Voetbal'], ['muziek', '3 Muziek'], ['team', '4 Ken je team'], ['finale', '5 Finale'], ['geluid', 'Geluid'], ['spel', 'Instellingen'], ['backup', 'Back-up']];
   const STIJL = { karate: 'Karatetrap', beuk: 'Schouderduw', kopstoot: 'Kopstoot' };
   const SOORT = { goed: ['Overwinning', 'Speelt als een team een ronde of de quiz wint.'], pech: ['Pech', 'Speelt als een team laatste is geworden.'], uitleg: ['Uitleg aan het begin', 'Speelt door zolang de uitleg op het scherm staat.'] };
-  const HULP = { categorie: 'Categorie | antwoord; antwoord; antwoord', voetbal: 'Vraag | goed antwoord | fout | fout | fout', muziek: 'Vraag | antwoord', team: 'Eén vraag per regel, bijvoorbeeld: Wie is altijd te laat?', finale: 'Vraag | antwoord' };
+  const HULP = { categorie: 'Categorie | antwoord; antwoord; antwoord', voetbal: 'Vraag | goed antwoord | fout | fout | fout', team: 'Vraag | goed antwoord', finale: 'Vraag | antwoord | niveau' };
   let openLijst = null;
 
   const tab = () => S.args().tab || 'spelers';
@@ -13,6 +13,11 @@
   const seconden = t => { const p = String(t).trim().split(':').map(Number); return p.some(x => !Number.isFinite(x) || x < 0) ? 0 : p.length > 1 ? p[0] * 60 + p[1] : p[0]; };
   const bestand = (act, w, label, soort, meer) => `<label class="rk-klein rk-upload">${label}<input type="file" accept="${soort}" data-change="${act}" data-w="${esc(w)}" ${meer ? 'multiple' : ''}></label>`;
 
+  const TIP = {
+    voetbal: 'Het goede antwoord staat vooraan; het spel husselt ze zelf. Vul je alleen het goede antwoord in, dan typen de teams zelf een antwoord. Zet andere goede schrijfwijzen erachter met een puntkomma.',
+    team: 'Is het goede antwoord de naam van een speler, precies zoals bij Spelers? Dan kiest het spel er drie andere spelers bij. Je kunt ook zelf foute antwoorden invullen: Vraag | goed | fout | fout | fout. Met alleen een goed antwoord typen de teams het zelf. Het spel stelt acht vragen.',
+    finale: 'Niveau 1 is makkelijk, 2 gemiddeld en 3 moeilijk. De finale begint makkelijk en wordt steeds moeilijker.'
+  };
   const controle = l => {
     const r = S.regels(l), fout = r.map((x, i) => S.goedeRegel(l, x) ? 0 : i + 1).filter(Boolean);
     const sleutel = r.map(x => x.split('|')[0].trim().toLowerCase()), dub = sleutel.length - new Set(sleutel).size, min = S.MINIMUM[l];
@@ -39,11 +44,25 @@
       <h3>Spelvarianten</h3><p>Elke variant heeft eigen spelers, vragen, muziek en stand.</p>${S.test ? '<p class="rk-let">Stop eerst de testmodus om van variant te wisselen.</p>' : `${S.varianten().map(v => `<div class="rk-variant">${v.id === S.variant ? `<label>Naam van deze variant<input data-change="variantNaam" value="${esc(v.naam)}" maxlength="50"></label><b>Nu open</b>` : `<b>${esc(v.naam)}</b><button class="rk-klein" data-act="variant" data-w="${esc(v.id)}">Openen</button>`}</div>`).join('')}<button class="rk-knop" data-act="variantBij">Nieuwe variant</button>`}`,
     backup: () => S.test ? '<h2>Back-up</h2><p class="rk-let">Stop eerst de testmodus.</p>' : `<h2>Back-up</h2><p>In één bestand: spelers, poppetjes, teams, vragen, instellingen en muziek. De punten gaan niet mee.</p><button class="rk-knop rk-hoofd" data-act="backupMaak">Back-up downloaden</button>
       <h3>Terugzetten</h3><p>Een back-up komt terug als nieuwe variant. Er wordt dus nooit iets overschreven.</p>${bestand('backupTerug', '', 'Back-up kiezen', '.json,application/json')}
-      <h3>Voorbereiden voor een nieuwe groep</h3><p>Haalt alle poppetjes, figuren en muziek uit deze variant. Vragen, namen en teams blijven staan.</p><button class="rk-knop" data-act="nieuweGroep">Poppetjes en muziek weghalen</button>`
+      <h3>Voorbereiden voor een nieuwe groep</h3><p>Haalt alle poppetjes, figuren en muziek uit deze variant. Vragen, namen en teams blijven staan, ook de muziek bij de vragen van ronde 3.</p><button class="rk-knop" data-act="nieuweGroep">Poppetjes en muziek weghalen</button>`
   };
-  for (const l of S.LIJSTEN) P[l] = () => `<h2>${esc(S.onderdeel(l).naam)}</h2><p>Eén regel per item: <code>${HULP[l]}</code></p>${l === 'voetbal' ? '<p>Het goede antwoord staat vooraan; het spel husselt ze zelf. Vul je alleen het goede antwoord in, dan typen de teams zelf een antwoord. Zet andere goede schrijfwijzen erachter met een puntkomma.</p>' : ''}<div id="rk-controle">${controle(l)}</div>
+  for (const l of S.LIJSTEN) P[l] = () => `<h2>${esc(S.onderdeel(l).naam)}</h2><p>Eén regel per item: <code>${HULP[l]}</code></p>${TIP[l] ? `<p>${TIP[l]}</p>` : ''}<div id="rk-controle">${controle(l)}</div>
     ${openLijst === l ? `<textarea class="rk-lijst" rows="18" spellcheck="false" data-input="lijst" data-w="${l}">${esc(S.inhoud.lijsten[l])}</textarea><button class="rk-knop" data-act="lijstDicht">Lijst dichtdoen</button>` : `<div class="rk-gesloten"><p>De lijst is dicht, zodat niemand meekijkt.</p><button class="rk-knop" data-act="lijstOpen" data-w="${l}">Lijst openen</button></div>`}
-    <h3>Niet herhalen</h3><p>Een nieuw spel gaat verder bij regel ${(S.inhoud.gespeeld[l] || 0) + 1}.</p><button class="rk-knop" data-act="vanVoren" data-w="${l}">Weer bij regel 1 beginnen</button>`;
+    <h3>Niet herhalen</h3><p>${l === 'finale' ? `Al gebruikt: ${[1, 2, 3].map(n => S.inhoud.gespeeld['finale' + n] || 0).reduce((a, b) => a + b)} vragen.` : `Een nieuw spel gaat verder bij regel ${(S.inhoud.gespeeld[l] || 0) + 1}.`}</p><button class="rk-knop" data-act="vanVoren" data-w="${l}">Weer bij regel 1 beginnen</button>`;
+
+  /* Ronde 3: per vraag een eigen nummer. */
+  const mqStand = () => { const n = S.muziekKlaar().length, z = S.muziekKlaar().filter(m => !m.audio).length, half = S.inhoud.muziekvragen.length - n; return `<p class="${n < 10 ? 'rk-let' : 'rk-ok'}"><b>${n}</b> ${n === 1 ? 'vraag is' : 'vragen zijn'} klaar. ${n < 10 ? 'De ronde heeft er 10 nodig.' : 'Dat is genoeg.'}</p>${z ? `<p class="rk-let">Bij ${z} van deze vragen staat nog geen muziek.</p>` : ''}${half ? `<p class="rk-let">${half} ${half === 1 ? 'vraag mist' : 'vragen missen'} nog tekst of een goed antwoord en ${half === 1 ? 'doet' : 'doen'} niet mee.</p>` : ''}`; };
+  const mqVeld = (m, veld, label, plek) => `<label>${label}<input data-input="mqTekst" data-w="${esc(m.id)}|${veld}" value="${esc(veld.startsWith('fout') ? m.fout[veld.slice(4)] : m[veld])}" placeholder="${plek || ''}" maxlength="140"></label>`;
+  P.muziek = () => `<h2>Voetbalmuziek</h2><p>Kies je nummers: per bestand komt er een vraag bij. Vul daarna de vraag en de antwoorden in. Alles wordt meteen bewaard.</p><div id="rk-mqstand">${mqStand()}</div>
+    ${openLijst !== 'muziek' ? '<div class="rk-gesloten"><p>De vragen zijn dicht, zodat niemand meekijkt.</p><button class="rk-knop" data-act="lijstOpen" data-w="muziek">Vragen openen</button></div>' : `<div class="rk-mqlijst">${S.inhoud.muziekvragen.map((m, i, a) => `<div class="rk-mq"><header><b>${i + 1}</b><span>${m.audio ? esc(m.audio.naam) : 'Nog geen muziek'}</span>
+      ${m.audio ? `<label>Begin<input data-change="mqTijd" data-w="${esc(m.id)}|begin" value="${klok(m.audio.begin)}" size="5"></label><label>Speelduur<input data-change="mqTijd" data-w="${esc(m.id)}|duur" value="${m.audio.duur ? klok(m.audio.duur) : ''}" placeholder="heel" size="5"></label><button class="rk-klein" data-act="mqSpeel" data-w="${esc(m.id)}">Afspelen</button>` : ''}${bestand('mqAudio', m.id, m.audio ? 'Ander bestand' : 'Muziek kiezen', 'audio/*')}
+      <button class="rk-klein" data-act="mqSchuif" data-w="${esc(m.id)}|-1" ${i ? '' : 'disabled'} aria-label="Vraag ${i + 1} omhoog">↑</button><button class="rk-klein" data-act="mqSchuif" data-w="${esc(m.id)}|1" ${i < a.length - 1 ? '' : 'disabled'} aria-label="Vraag ${i + 1} omlaag">↓</button><button class="rk-klein" data-act="mqWeg" data-w="${esc(m.id)}">Weghalen</button></header>
+      ${mqVeld(m, 'vraag', 'Vraag', 'Bijvoorbeeld: Van welk WK is dit nummer?')}<div class="rk-mqantw">${mqVeld(m, 'goed', 'Goed antwoord')}${[0, 1, 2].map(x => mqVeld(m, 'fout' + x, 'Fout antwoord ' + (x + 1))).join('')}</div></div>`).join('') || '<p>Nog geen vragen.</p>'}</div>
+    <div class="rk-rij">${bestand('mqBij', '', 'Nummers toevoegen', 'audio/*', true)}<button class="rk-klein" data-act="mqLeeg">Vraag zonder muziek toevoegen</button><button class="rk-klein" data-act="mStop">Muziek stoppen</button><button class="rk-klein" data-act="lijstDicht">Vragen dichtdoen</button></div>
+    <p class="rk-hint">Laat je de foute antwoorden leeg, dan typen de teams zelf een antwoord. Zet andere goede schrijfwijzen erachter met een puntkomma.</p>`}
+    <h3>Niet herhalen</h3><p>Een nieuw spel gaat verder bij vraag ${S.muziekKlaar().length ? (S.inhoud.gespeeld.muziek || 0) % S.muziekKlaar().length + 1 : 1}.</p><button class="rk-knop" data-act="vanVoren" data-w="muziek">Weer bij vraag 1 beginnen</button>`;
+  const mq = id => S.inhoud.muziekvragen.find(m => m.id === id);
+  const bewaarAudio = async f => { const id = S.uid() + S.uid(); await S.media.zet(id, new Blob([f], { type: f.type })); return { id, naam: f.name.replace(/\.[^.]+$/, ''), begin: 0, duur: 0 }; };
 
   const nummer = w => { const [k, id, veld] = w.split('|'); return { k, veld, m: S.inhoud.muziek[k].find(x => x.id === id) }; };
   const beeld = async (el, max, zet) => {
@@ -89,7 +108,28 @@
       lijst: (w, el) => { S.inhoud.lijsten[w] = el.value; S.bewaarInhoud(); document.getElementById('rk-controle').innerHTML = controle(w); },
       lijstOpen: w => { openLijst = w; S.teken(); },
       lijstDicht: () => { openLijst = null; S.teken(); },
-      vanVoren: w => { S.inhoud.gespeeld[w] = 0; S.bewaarInhoud(); S.teken(); },
+      vanVoren: w => { S.inhoud.gespeeld[w] = 0; if (w === 'finale') for (const n of [1, 2, 3]) S.inhoud.gespeeld['finale' + n] = 0; S.bewaarInhoud(); S.teken(); },
+      mqBij: async (w, el) => {
+        if (S.test) return S.melding('In de testmodus kun je geen muziek toevoegen.');
+        for (const f of el.files) try { const audio = await bewaarAudio(f); S.inhoud.muziekvragen.push({ id: S.uid(), vraag: '', goed: '', fout: ['', '', ''], audio }); }
+        catch (e) { S.melding(`${f.name} kan niet worden opgeslagen.`, 'fout'); }
+        S.bewaarInhoud(); S.teken();
+      },
+      mqAudio: async (w, el) => {
+        const f = el.files[0], m = mq(w); if (!f || !m) return;
+        if (S.test) return S.melding('In de testmodus kun je geen muziek toevoegen.');
+        try { const oud = m.audio; m.audio = await bewaarAudio(f); S.bewaarInhoud(); if (oud) await S.media.weg(oud.id); S.teken(); }
+        catch (e) { S.melding(`${f.name} kan niet worden opgeslagen.`, 'fout'); }
+      },
+      mqLeeg: () => { S.inhoud.muziekvragen.push({ id: S.uid(), vraag: '', goed: '', fout: ['', '', ''], audio: null }); S.bewaarInhoud(); S.teken(); },
+      mqTekst: (w, el) => { const [id, veld] = w.split('|'), m = mq(id); if (veld.startsWith('fout')) m.fout[veld.slice(4)] = el.value; else m[veld] = el.value; S.bewaarInhoud(); document.getElementById('rk-mqstand').innerHTML = mqStand(); },
+      mqTijd: (w, el) => { const [id, veld] = w.split('|'); mq(id).audio[veld] = seconden(el.value); S.bewaarInhoud(); S.teken(); },
+      mqSpeel: async w => { if (!S.geluid.aan) return S.melding('Het geluid staat uit.'); if (await S.muziek.speel('vraag', mq(w).audio) === 0) S.melding('Dit nummer kan niet worden afgespeeld.', 'fout'); },
+      mqSchuif: w => { const [id, n] = w.split('|'), l = S.inhoud.muziekvragen, i = l.findIndex(m => m.id === id), j = i + Number(n); if (!l[j]) return; [l[i], l[j]] = [l[j], l[i]]; S.bewaarInhoud(); S.teken(); },
+      mqWeg: async w => {
+        const m = mq(w); if ((m.vraag || m.audio) && !await S.vraag('Vraag weghalen?', `${m.vraag || m.audio.naam} verdwijnt, met de muziek erbij.`, 'Weghalen')) return;
+        S.muziek.stop(0); S.inhoud.muziekvragen = S.inhoud.muziekvragen.filter(x => x !== m); S.bewaarInhoud(); if (m.audio) await S.media.weg(m.audio.id); S.teken();
+      },
       mOp: async (k, el) => {
         if (S.test) return S.melding('In de testmodus kun je geen muziek toevoegen.');
         for (const f of el.files) try { const id = S.uid() + S.uid(); await S.media.zet(id, new Blob([f], { type: f.type })); S.inhoud.muziek[k].push({ id, naam: f.name.replace(/\.[^.]+$/, ''), begin: 0, duur: 0 }); }
@@ -121,7 +161,7 @@
         catch (e) { S.melding(e instanceof SyntaxError ? 'Dit bestand is geen back-up.' : e.message, 'fout'); el.value = ''; }
       },
       nieuweGroep: async () => {
-        if (!await S.vraag('Poppetjes en muziek weghalen?', 'Alle poppetjes, figuren en muziek van deze variant verdwijnen. Maak eerst een back-up als je ze wilt bewaren.', 'Weghalen')) return;
+        if (!await S.vraag('Poppetjes en muziek weghalen?', 'Alle poppetjes, figuren en muziek van deze variant verdwijnen. De muziek bij de vragen van ronde 3 blijft staan. Maak eerst een back-up als je ze wilt bewaren.', 'Weghalen')) return;
         const weg = S.fotoSleutels(S.inhoud).concat(S.muziekSleutels(S.inhoud));
         S.inhoud.spelers.forEach(s => { s.foto = null; }); S.inhoud.teams.forEach(t => { t.figuur = null; }); S.inhoud.muziek = { goed: [], pech: [], uitleg: [] };
         S.bewaarInhoud(); for (const id of weg) await S.media.weg(id); S.teken(); S.melding('Klaar voor een nieuwe groep.');
