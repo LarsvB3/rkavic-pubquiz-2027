@@ -128,14 +128,14 @@
     g[k] = i + 1; S.bewaarInhoud();
     return l[i];
   };
-  /* Muziekvragen: { id, vraag, goed, fout: ['', '', ''], audio: { id, naam, begin, duur } | null } */
+  /* Muziekvragen: { id, vraag, goed, fout: ['', '', ''], open, audio: { id, naam, begin, duur } | null } */
   S.muziekKlaar = () => S.inhoud.muziekvragen.filter(m => m.vraag.trim() && m.goed.trim());
   S.volgendeMuziek = () => {
     const l = S.muziekKlaar(), g = S.inhoud.gespeeld;
     if (!l.length) return null;
     const i = (g.muziek || 0) % l.length, m = l[i], goed = m.goed.split(';').map(x => x.trim()).filter(Boolean);
     g.muziek = i + 1; S.bewaarInhoud();
-    const fout = [...new Set(m.fout.map(x => x.trim()).filter(x => x && x.toLowerCase() !== goed[0].toLowerCase()))];
+    const fout = m.open ? [] : [...new Set(m.fout.map(x => x.trim()).filter(x => x && x.toLowerCase() !== goed[0].toLowerCase()))];
     return { vraag: m.vraag.trim(), goed: goed[0], ook: goed, fout, audio: m.audio };
   };
   S.MINIMUM = { categorie: 10, voetbal: 40, muziek: 10, team: 8, finale: 200 };

@@ -58,13 +58,13 @@ Er staan 18 categorieën klaar. Een nieuw spel gaat verder waar je gebleven was.
 4. `spatie` toont het goede antwoord. Goed is +3 meter, fout of geen antwoord is een slok.
 5. Ben je het niet eens met de computer, bijvoorbeeld bij een typefout? Kies **Toch goed** of **Toch fout**, op de tv of op je telefoon.
 
-Heeft een team geen telefoon, dan klik je zelf op de letter. Bij een open vraag beoordeel je het antwoord dan met **Toch goed**.
+Heeft een team geen telefoon, dan klik je zelf op de letter. Bij een open vraag beoordeel je het antwoord dan met **Goedkeuren**.
 
 Er staan 60 vragen klaar, waarvan 12 open vragen. Een eigen meerkeuzevraag schrijf je als `Vraag | goed antwoord | fout | fout | fout`; het spel husselt de antwoorden. Een open vraag schrijf je als `Vraag | antwoord; andere schrijfwijze`. Ook hier gaat een nieuw spel verder waar je gebleven was; begin na het oefenen weer bij regel 1.
 
 **Ronde 3: voetbalmuziek.** Tien vragen met je eigen muziek.
 1. Ga naar **Voorbereiden > 3 Muziek** en kies **Vragen openen** en dan **Nummers toevoegen**. Je kunt tien bestanden tegelijk kiezen; per bestand komt er een vraag bij.
-2. Vul per nummer de vraag en het goede antwoord in, en als je wilt drie foute antwoorden. Laat je die leeg, dan typen de teams zelf een antwoord.
+2. Vul per nummer de vraag en het goede antwoord in, en kies **Meerkeuze** (met drie foute antwoorden) of **Open vraag (typen)**. Bij een open vraag kijkt het spel zelf na; daarna kun je elk antwoord met **Goedkeuren** of **Afkeuren** nog veranderen, op de laptop en op je telefoon.
 3. Met **Begin** (bijvoorbeeld `0:45`) sla je een intro over. Met **Speelduur** stopt de muziek vanzelf. **Afspelen** laat horen hoe het klinkt.
 4. Tijdens de quiz start de muziek zodra de vraag in beeld komt. Ze speelt door terwijl de klok loopt. `R` of **Opnieuw afspelen** begint opnieuw, `S` of **Muziek stoppen** zet haar stil. Dat kan ook op je eigen telefoon.
 5. Per team geeft één vaste telefoon het antwoord: het eerste teamlid dat verbonden is. Verder gaat alles als in ronde 2.
@@ -81,7 +81,7 @@ De muziek staat alleen in de browser van jouw laptop. Neem haar mee naar een and
 5. Staan er spelers gelijk op de laatste plek, dan volgt een beslissing zonder klok: goed is door, fout is eruit.
 6. Wie overblijft, pakt alle 25 meter voor het team. Een team kan nu voorbij de 83 meter.
 
-Werkt een telefoon niet, klik dan op het vak van de speler of druk op `1` t/m `6`. Er staan 355 vragen klaar op drie niveaus, van makkelijk naar moeilijk. Een eigen vraag schrijf je als `Vraag | antwoord | niveau`, met niveau 1, 2 of 3.
+Werkt een telefoon niet, klik dan op het vak van de speler of druk op `1` t/m `6`. Er staan 377 vragen klaar op drie niveaus. De makkelijkste komen alleen in ronde 1 voor, de laatste ronde heeft alleen moeilijke. Een eigen vraag schrijf je als `Vraag | antwoord | niveau`, met niveau 1, 2 of 3.
 
 **Adtjes.**
 - De winnaar van een ronde deelt er zoveel uit als het team drinkers heeft.

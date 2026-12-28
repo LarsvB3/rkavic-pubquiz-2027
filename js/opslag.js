@@ -3,7 +3,7 @@
   'use strict';
   const S = window.SPEL, V = S.VOOR;
 
-  S.VERSIE = 5;
+  S.VERSIE = 6;
   S.LIJSTEN = ['categorie', 'voetbal', 'muziek', 'team', 'finale'];
   S.MUZIEK = ['goed', 'pech', 'uitleg'];
 
@@ -55,6 +55,7 @@
     i.muziek = Object.assign({}, n.muziek, i.muziek);
     i.muziekvragen = (Array.isArray(i.muziekvragen) ? i.muziekvragen : []).filter(m => m && typeof m === 'object').map(m => ({
       id: tekst(m.id, S.uid()), vraag: tekst(m.vraag, ''), goed: tekst(m.goed, ''), fout: [0, 1, 2].map(x => tekst((m.fout || [])[x], '')),
+      open: typeof m.open === 'boolean' ? m.open : !!m.goed && !(m.fout || []).some(Boolean),   // teams typen zelf
       audio: m.audio && m.audio.id ? { id: String(m.audio.id), naam: tekst(m.audio.naam, 'Nummer'), begin: Number(m.audio.begin) || 0, duur: Number(m.audio.duur) || 0 } : null
     }));
     return i;
@@ -79,7 +80,9 @@
       const oud = String(i.lijsten.muziek || '').split('\n').map(r => r.split('|').map(x => x.trim())).filter(r => r[0]);
       i.muziekvragen = (i.muziekvragen || []).concat(oud.map(r => ({ id: S.uid(), vraag: r[0], goed: r[1] || '', fout: r.slice(2, 5), audio: null })));
       return i;
-    }
+    },
+    // 5 > 6: finale moeilijker; de makkelijkste vragen eruit, nieuwe erachter
+    5: i => { i.lijsten.finale = S.vervangVoorbeeld(i.lijsten.finale, S.VOORBEELD_WEG.finaleMakkelijk, S.VOORBEELD.finale); return i; }
   };
 
   S.vervangVoorbeeld = (tekst, oud, nieuw) => {

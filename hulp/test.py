@@ -517,6 +517,12 @@ def muziek(pw, b):
         if n != 1:
             for x in range(3):
                 k.locator(f"input[data-w$='|fout{x}']").fill(f"Fout {x + 1}")
+    k = h.locator(".rk-mq").nth(3)
+    k.locator("button:has-text('Open vraag')").click()
+    k.locator(".rk-mqopen").wait_for()
+    ok("open vraag: geen velden voor foute antwoorden", k.locator("input[data-w*='|fout']").count() == 0 and k.locator("[aria-pressed=true]").inner_text().startswith("Open"))
+    h.evaluate("scrollTo(0,document.querySelectorAll('.rk-mq')[2].offsetTop)")
+    foto(b, "muz-soort", h)
     k = h.locator(".rk-mq").nth(2)
     k.locator("input[data-w$='|begin']").fill("0:05")
     k.locator("input[data-w$='|begin']").press("Tab")
@@ -584,8 +590,20 @@ def muziek(pw, b):
     h.keyboard.press("r")
     h.wait_for_function("SPEL.muziek.bezig==='vraag'")
     ok("na vernieuwen is de muziek terug te starten", True)
+    h.wait_for_function("SPEL.net.verbonden()===3", timeout=40000)
+    A.fill("input", "bijna goed")
+    A.click("text=Antwoord versturen")
+    h.wait_for_function("SPEL.stand.ronde.data.antw.ibra==='bijna goed'")
     h.keyboard.press(" ")
     h.keyboard.press(" ")
+    voor = h.evaluate("SPEL.totaal('ibra')")
+    h.wait_for_timeout(400)
+    foto(b, "muz-goedkeuren", h)
+    h.click("[data-act=vWissel][data-w=ibra]:has-text('Goedkeuren')")
+    ok("getypt antwoord goedkeuren op de laptop", h.evaluate("SPEL.totaal('ibra')") == voor + 3)
+    L.click("text=Ibrahimovic: goed. Afkeuren")
+    h.wait_for_function(f"SPEL.totaal('ibra')==={voor}")
+    ok("afkeuren op de telefoon", True)
     for nr in range(2, 10):
         h.keyboard.press(" ")
         h.wait_for_function(f"SPEL.stand.ronde.data.nr==={nr}")
@@ -618,9 +636,10 @@ def muziek(pw, b):
 
 
 def finale(pw, b):
-    h = oud(b, {}, 5)
+    h = oud(b, {"lijsten": {"finale": "Eigen vraag | Ja | 3\nWelke kleur kaart betekent van het veld af? | Rood | 1\nIn welke stad speelt NEC? | Nijmegen | 1"}}, 5)
+    ok("migratie: makkelijke vragen weg, eigen vraag blijft, nieuwe erbij", h.evaluate("(r=>r[0].startsWith('Eigen')&&!r.some(x=>x.includes('kleur kaart'))&&r.length===SPEL.VOORBEELD.finale.length+1&&!!localStorage['rkpq27.oud.v.v5'])(SPEL.regels('finale'))"))
     r = h.evaluate("SPEL.VOORBEELD.finale.map(SPEL.leesFinale)")
-    ok("finalevragen: vorm klopt, geen dubbele, alle niveaus", all(r) and len(r) >= 300 and len({x["vraag"].lower() for x in r}) == len(r) and all(sum(x["niveau"] == n for x in r) >= 70 for n in (1, 2, 3)), len(r))
+    ok("finalevragen: vorm klopt, geen dubbele, alle niveaus", all(r) and len(r) >= 300 and len({x["vraag"].lower() for x in r}) == len(r) and all(sum(x["niveau"] == n for x in r) >= m for n, m in ((1, 30), (2, 150), (3, 120))), len(r))
     L, A, B, C = (telefoon(pw, b, h, i) for i in (None, 0, 5, 10))
     h.keyboard.press("5")
     past(h, "intro finale")

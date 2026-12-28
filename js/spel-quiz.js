@@ -125,7 +125,7 @@
   const teamvak = (d, t) => {
     const a = aanvoerder(t.id), u = d.uit[t.id], er = d.antw[t.id] !== undefined;
     const s = d.stap === 'antwoord'
-      ? `<b class="rk-vuit">${(u.goed ? S.icoon('klaar') : '')}${u.goed ? `+${GOED} meter` : `Fout: ${S.woord().slok}`}</b><small>${esc(gaf(d, t))}</small><button class="rk-klein" data-act="vWissel" data-w="${esc(t.id)}">${u.goed ? 'Toch fout' : 'Toch goed'}</button>`
+      ? `<b class="rk-vuit">${(u.goed ? S.icoon('klaar') : '')}${u.goed ? `+${GOED} meter` : `Fout: ${S.woord().slok}`}</b><small>${esc(gaf(d, t))}</small><button class="rk-klein" data-act="vWissel" data-w="${esc(t.id)}">${d.opties ? (u.goed ? 'Toch fout' : 'Toch goed') : u.goed ? 'Afkeuren' : 'Goedkeuren'}</button>`
       : `<b class="rk-vuit">${d.stap === 'lees' ? 'Klaar?' : er ? 'Antwoord is binnen' : d.stap === 'dicht' ? 'Geen antwoord' : 'Overlegt…'}</b><small>${a ? `${esc(a.naam)} antwoordt` : 'Geen telefoon verbonden'}</small>${!a && d.stap === 'open' && d.opties ? `<div class="rk-rij rk-midden">${d.opties.map((x, i) => `<button class="rk-klein ${d.antw[t.id] === x ? 'rk-actief' : ''}" data-act="vKies" data-w="${esc(t.id)}|${i}">${LETTERS[i]}</button>`).join('')}</div>` : ''}`;
     return `<div class="${er && d.stap !== 'antwoord' ? 'rk-vbinnen' : ''} ${u ? (u.goed ? 'rk-vgoed' : 'rk-vfout') : ''}" style="${kleur(t)}">${S.pop(t)}<div><h2>${esc(t.naam)}</h2>${s}</div></div>`;
   };
@@ -185,7 +185,7 @@
       if (d.stap === 'open' || d.stap === 'dicht') h.blokken.push({ b: 'geheim', tekst: S.inhoud.teams.map(t => `${t.pion}: ${d.antw[t.id] === undefined ? 'nog niets' : d.antw[t.id]}`).join(' · ') });
       if (o.muziek) h.blokken.push({ b: 'knoppen', raster: true, knoppen: [{ act: 'speel', w: '', label: 'Opnieuw afspelen' }, { act: 'stil', w: '', label: 'Muziek stoppen', uit: !klinkt() }] });
       if (d.stap === 'open' && !d.pauze) h.blokken.push({ b: 'knoppen', knoppen: [{ act: 'pauze', w: '', label: 'Pauze' }] });
-      if (d.stap === 'antwoord') h.blokken.push({ b: 'knoppen', knoppen: S.inhoud.teams.map(t => ({ act: 'wissel', w: t.id, label: `${t.pion}: ${d.uit[t.id].goed ? 'goed. Toch fout?' : 'fout. Toch goed?'}` })) });
+      if (d.stap === 'antwoord') h.blokken.push({ b: 'knoppen', knoppen: S.inhoud.teams.map(t => ({ act: 'wissel', w: t.id, label: `${t.pion}: ${d.uit[t.id].goed ? 'goed.' : 'fout.'} ${d.opties ? (d.uit[t.id].goed ? 'Toch fout?' : 'Toch goed?') : d.uit[t.id].goed ? 'Afkeuren' : 'Goedkeuren'}` })) });
       return h;
     },
     opLeider: (act, w) => { if (act === 'pauze') pauze(); else if (act === 'speel') speel(); else if (act === 'stil') stil(); else if (act === 'wissel') wissel(w); }

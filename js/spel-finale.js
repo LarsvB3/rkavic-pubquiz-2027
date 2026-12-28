@@ -6,7 +6,7 @@
   const S = window.SPEL, esc = S.esc;
   const SECONDEN = 100, PER_TEAM = 2, METERS = 25;
   /* Niveau van de vragen per ronde, om de beurt. */
-  const NIVEAUS = [[1, 1, 1, 2], [1, 2], [2, 2, 3], [2, 3]];
+  const NIVEAUS = [[1, 2], [2, 2, 3], [2, 3], [3]];
   const D = () => S.stand.ronde.data;
   const knop = (act, w, label, toets, hoofd) => `<button class="rk-knop ${hoofd ? 'rk-hoofd' : ''}" data-act="${act}" data-w="${esc(w)}">${label}${toets ? ` <kbd>${toets}</kbd>` : ''}</button>`;
   const bewaarTeken = () => { S.bewaar(); S.teken(); };
