@@ -10,7 +10,7 @@
      met render, act, toets, begin, weg, tel, opTel, leider en opLeider. */
   S.onderdelen = [
     { id: 'categorie', naam: 'Categorieronde', regels: ['Op de tv komt een voetbalcategorie.', 'Elk team biedt via de telefoon hoeveel antwoorden het kan geven.', 'Het hoogste bod speelt: 100 seconden op de klok.', 'Gehaald? Dan ga je vooruit. Niet gehaald? Dan ga je achteruit.'] },
-    { id: 'voetbal', naam: 'Profvoetbalkennis', regels: ['Vragen over spelers, clubs en alles rond het profvoetbal.', 'Overleg met je team en geef het antwoord door via de telefoon.', 'Goed is meters maken.'] },
+    { id: 'voetbal', naam: 'Profvoetbalkennis', regels: ['Twaalf vragen over spelers, clubs en alles rond het profvoetbal.', 'Overleg met je team. Elke vraag geeft iemand anders het antwoord door via de telefoon.', 'Je hebt 30 seconden per vraag.', 'Goed is 3 meter vooruit. Fout is een slok.'] },
     { id: 'muziek', naam: 'Voetbalmuziek', regels: ['Je hoort muziek die bij voetbal hoort.', 'Overleg met je team en geef het antwoord door via de telefoon.', 'Meezingen mag, maar geeft geen punten.'] },
     { id: 'team', naam: 'Ken je team', regels: ['Iedereen heeft vragen over ons eigen team ingevuld.', 'Raad welke naam het vaakst genoemd is.', 'Denk dus niet aan wat jij vindt, maar aan wat het team vindt.'] },
     { id: 'finale', naam: 'Snelheidsfinale', regels: ['Elk team stuurt twee spelers naar voren.', 'Twee minuten vragenvuur: wie het eerst drukt, mag antwoorden.', 'Goed is vooruit, fout is achteruit.', 'Het strafschopgebied is nu open. Op naar de goal!'] }

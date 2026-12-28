@@ -1,6 +1,6 @@
 """Tests met Playwright. Start eerst hulp/testserver.py.
 
-Gebruik: python hulp/test.py telefoons|dertig|opslag [map voor schermafbeeldingen]
+Gebruik: python hulp/test.py telefoons|categorie|voetbal|dertig|opslag [map voor schermafbeeldingen]
 """
 import io
 import json
@@ -129,7 +129,7 @@ def telefoons(pw, b):
     h.keyboard.press(" ")
 
     # ronde (een spel dat nog met de hand gaat)
-    h.keyboard.press("2")
+    h.keyboard.press("3")
     h.wait_for_selector(".rk-intro")
     foto(b, "intro", h)
     h.keyboard.press(" ")
@@ -185,7 +185,7 @@ def telefoons(pw, b):
     tel[0].wait_for_function("/nemen|goed weg/.test(document.querySelector('h1').textContent)")
     h.keyboard.press(" ")
     h.wait_for_selector(".rk-start")
-    ok("ronde is klaar", h.evaluate("SPEL.stand.klaar.join()") == "voetbal")
+    ok("ronde is klaar", h.evaluate("SPEL.stand.klaar.join()") == "muziek")
 
     # buzzers
     h.keyboard.press("b")
@@ -328,6 +328,141 @@ def categorie(pw, b):
     h.keyboard.press(" ")
     h.wait_for_function("SPEL.stand.ronde.fase==='uitslag'")
     ok("na zes beurten volgt de uitslag", h.evaluate("SPEL.totaal('mate')") == 32)
+
+
+def voetbal(pw, b):
+    # oude data van versie 3: eigen vraag blijft vooraan, de nieuwe komen erachter
+    c = b.new_context(viewport={"width": 1920, "height": 1080})
+    c.set_default_timeout(12000)
+    h = c.new_page()
+    h.goto(BASIS + "css/host.css")
+    h.evaluate("""()=>{localStorage["rkpq27.varianten"]=JSON.stringify([{id:"v",naam:"Oud"}]);localStorage["rkpq27.actief"]="\\"v\\"";
+      localStorage["rkpq27.inhoud.v"]=JSON.stringify({versie:3,titel:"T",spelers:Array.from({length:15},(_,i)=>({id:"s"+i,naam:"Speler "+(i+1),foto:null})),lijsten:{categorie:"Eigen cat | a; b",voetbal:"Eigen <b>vraag</b> | Goed zo | Mis 1 | Mis 2 | Mis 3\\nOpen vraag | Müller; Thomas Müller"}});
+      localStorage["rkpq27.stand.v"]=JSON.stringify({verdeling:{ibra:["s0","s1","s2","s3","s4"],stam:["s5","s6","s7","s8","s9"],mate:["s10","s11","s12","s13","s14"]},drinkers:Object.fromEntries(Array.from({length:15},(_,i)=>["s"+i,i%2===0]))})}""")
+    luister(h, "host")
+    h.goto(BASIS + "index.html" + Q)
+    h.wait_for_function("SPEL.net.status==='open'")
+    r = h.evaluate("SPEL.regels('voetbal')")
+    ok("migratie: eigen vragen eerst, 60 erachter, categorie blijft", r[0].startswith("Eigen <b>") and len(r) == 62 and h.evaluate("!!localStorage['rkpq27.oud.v.v3']&&SPEL.regels('categorie').length===1"), len(r))
+    v = h.evaluate("SPEL.VOORBEELD.voetbal.map(SPEL.leesVraag)")
+    ok("alle vragen kloppen van vorm, geen dubbele", all(x and len(x["fout"]) in (0, 3) for x in v) and len({x["vraag"] for x in v}) == 60)
+    ok("foute regels worden herkend", h.evaluate("['x','x |','x | a | a','x | a | | b','x|a|b|c|d|e'].every(z=>!SPEL.goedeRegel('voetbal',z))"))
+    url, pin = h.evaluate("[SPEL.net.adres(),SPEL.inhoud.instellingen.pin]")
+    ip = {k: v for k, v in pw.devices["iPhone 13"].items() if k != "default_browser_type"}
+    tel = []
+    for i in (None, 0, 1, 5):
+        x = b.new_context(**ip)
+        x.set_default_timeout(12000)
+        p = x.new_page()
+        luister(p, f"tel{i}")
+        p.goto(url)
+        if i is None:
+            p.click("text=Ik ben de spelleider")
+            p.fill("input", pin)
+            p.click("text=Inloggen")
+            p.wait_for_selector("header:has-text('Spelleider')")
+        else:
+            p.click(f"[data-act=kies]:has(span:text-is('Speler {i + 1}'))")
+            p.wait_for_selector(".rk-t-kop")
+        tel.append(p)
+    L, A, A2, B = tel
+    h.keyboard.press("2")
+    past(h, "intro")
+    h.keyboard.press(" ")
+    h.wait_for_selector(".rk-v-lees")
+    ok("voorlezen: nog geen antwoorden op tv, tekst veilig", h.locator(".rk-vopties").count() == 0 and h.locator(".rk-vvraag b").count() == 0)
+    A.wait_for_selector("text=Jij geeft zo het antwoord")
+    past(h, "voorlezen")
+    foto(b, "voet-lees", h)
+    L.wait_for_selector("text=Goed: Goed zo")
+    L.click("text=Start de klok")
+    h.wait_for_function("SPEL.timer.loopt")
+    A.click(".rk-t-knop:has-text('Mis 1')")
+    A.wait_for_selector("text=Jullie antwoord: Mis 1.")
+    A.click(".rk-t-knop:has-text('Goed zo')")
+    A.wait_for_selector("text=Jullie antwoord: Goed zo.")
+    foto(b, "tel-voet", A)
+    ok("teamgenoot kan niet antwoorden", A2.locator(".rk-t-knoppen").count() == 0)
+    B.click(".rk-t-knop:has-text('Mis 2')")
+    h.wait_for_function("Object.keys(SPEL.stand.ronde.data.antw).length===2")
+    i = h.evaluate("SPEL.stand.ronde.data.opties.indexOf('Mis 3')")
+    ok("tv verklapt niets", h.locator(".rk-raak").count() == 0 and h.locator("text=Antwoord is binnen").count() == 2)
+    past(h, "antwoorden")
+    foto(b, "voet-open", h)
+    h.click(f"[data-act=vKies][data-w='mate|{i}']")
+    # pauze en vernieuwen
+    h.keyboard.press("Enter")
+    r1 = h.evaluate("SPEL.stand.ronde.data.rest")
+    h.wait_for_timeout(1200)
+    ok("pauze houdt de klok stil", h.evaluate("SPEL.stand.ronde.data.rest") == r1)
+    h.keyboard.press(" ")
+    h.reload()
+    h.wait_for_function("window.SPEL&&SPEL.timer.loopt")
+    ok("na vernieuwen loopt de klok door, antwoorden blijven", h.evaluate("Object.keys(SPEL.stand.ronde.data.antw).length") == 3 and h.evaluate("SPEL.stand.ronde.data.rest") <= r1)
+    h.evaluate("SPEL.timer.eind=SPEL.nu()+500")
+    h.wait_for_selector(".rk-v-dicht")
+    ok("tijd om: nog geen punten", h.evaluate("SPEL.stand.boek.length") == 0)
+    h.wait_for_function("SPEL.net.verbonden()===4", timeout=40000)
+    L.click("text=Toon het antwoord")
+    h.wait_for_selector(".rk-v-antwoord")
+    ok("goed +3, fout een slok", h.evaluate("SPEL.totaal('ibra')===3&&SPEL.totaal('stam')===0&&!SPEL.stand.slokken.ibra&&SPEL.stand.slokken.stam===1&&SPEL.stand.slokken.mate===1"))
+    A.wait_for_selector("h1:text-is('Goed!')")
+    B.wait_for_selector("text=Het goede antwoord was: Goed zo.")
+    h.wait_for_timeout(500)
+    past(h, "antwoord")
+    foto(b, "voet-antwoord", h)
+    foto(b, "tel-voet-leider", L)
+    L.click("text=Jaap Stam: fout. Toch goed?")
+    h.wait_for_function("SPEL.totaal('stam')===3&&SPEL.stand.slokken.stam===0")
+    L.click("text=Jaap Stam: goed. Toch fout?")
+    h.wait_for_function("SPEL.totaal('stam')===0&&SPEL.stand.slokken.stam===1&&SPEL.stand.boek.length===1")
+    ok("oordeel is te herstellen", True)
+
+    # vraag 2: open vraag, andere aanvoerder
+    h.keyboard.press(" ")
+    h.wait_for_function("SPEL.stand.ronde.data.nr===1")
+    A2.wait_for_selector("text=Jij geeft zo het antwoord")
+    h.keyboard.press(" ")
+    A2.fill("input", "thomas muller")
+    A2.click("text=Antwoord versturen")
+    A2.wait_for_selector("text=Jullie antwoord: thomas muller.")
+    foto(b, "tel-voet-open", A2)
+    ok("aanvoerder wisselt", A.locator("input").count() == 0)
+    B.fill("input", "<i>Kahn</i>")
+    B.click("text=Antwoord versturen")
+    B.wait_for_selector("text=Jullie antwoord: <i>Kahn</i>.")
+    past(h, "open vraag")
+    h.keyboard.press(" ")
+    h.keyboard.press(" ")
+    ok("getypt antwoord: accenten en hoofdletters maken niet uit", h.evaluate("SPEL.totaal('ibra')===6&&SPEL.totaal('stam')===0") and h.locator(".rk-vteams i").count() == 0)
+    h.wait_for_timeout(500)
+    past(h, "antwoord op een open vraag")
+    foto(b, "voet-open-antwoord", h)
+    # de rest: elke vraag moet passen, ook de langste
+    for nr in range(2, 12):
+        h.keyboard.press(" ")
+        h.wait_for_function(f"SPEL.stand.ronde.data.nr==={nr}")
+        h.keyboard.press(" ")
+        past(h, f"vraag {nr + 1}")
+        h.keyboard.press(" ")
+        h.keyboard.press(" ")
+    ok("volgende keer andere vragen", h.evaluate("SPEL.inhoud.gespeeld.voetbal") == 12)
+    h.set_viewport_size({"width": 1366, "height": 768})
+    zonder = h.evaluate("""()=>{const d=SPEL.stand.ronde.data,uit=[];for(const stap of ['dicht','antwoord'])for(const x of SPEL.VOORBEELD.voetbal.map(SPEL.leesVraag)){Object.assign(d,{vraag:x.vraag,goed:x.goed,opties:x.fout.length?[x.goed].concat(x.fout):null,stap});SPEL.teken();
+      if(document.documentElement.scrollHeight>innerHeight+1)uit.push(stap+': '+x.vraag)}return uit}""")
+    ok("alle vragen passen op een kleine laptop", not zonder, zonder)
+    foto(b, "voet-klein", h)
+    h.set_viewport_size({"width": 1920, "height": 1080})
+    h.keyboard.press(" ")
+    h.wait_for_function("SPEL.stand.ronde.fase==='uitslag'")
+    ok("na twaalf vragen volgt de uitslag", True)
+    h.keyboard.press(" ")
+    h.evaluate("SPEL.ga('start')")
+    h.keyboard.press("v")
+    h.click("[data-act=tab][data-w=voetbal]")
+    h.click("[data-act=lijstOpen]")
+    foto(b, "voet-voorbereiden", h)
+    ok("voorbereiden: lijst telt en klopt", h.locator("#rk-controle .rk-let").count() == 0)
 
 
 def dertig(pw, b):

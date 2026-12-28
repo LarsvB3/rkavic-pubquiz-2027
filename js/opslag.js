@@ -3,7 +3,7 @@
   'use strict';
   const S = window.SPEL, V = S.VOOR;
 
-  S.VERSIE = 3;
+  S.VERSIE = 4;
   S.LIJSTEN = ['categorie', 'voetbal', 'muziek', 'team', 'finale'];
   S.MUZIEK = ['goed', 'pech', 'uitleg'];
 
@@ -65,7 +65,9 @@
     // 1 > 2: eerste voorbeeldcategorieën
     1: i => { i.lijsten.categorie = S.vervangVoorbeeld(i.lijsten.categorie, [], S.VOORBEELD.categorie); return i; },
     // 2 > 3: oranje is de clubkleur geworden, dus Stam kreeg rood; een zelfgekozen kleur blijft staan
-    2: i => { (i.teams || []).forEach(t => { if (t.id === 'stam' && t.kleur === '#ff6a13') t.kleur = '#ff4438'; }); return i; }
+    2: i => { (i.teams || []).forEach(t => { if (t.id === 'stam' && t.kleur === '#ff6a13') t.kleur = '#ff4438'; }); return i; },
+    // 3 > 4: eerste voetbalvragen
+    3: i => { i.lijsten.voetbal = S.vervangVoorbeeld(i.lijsten.voetbal, [], S.VOORBEELD.voetbal); return i; }
   };
 
   S.vervangVoorbeeld = (tekst, oud, nieuw) => {
@@ -221,7 +223,7 @@
     S.inhoud = S.nieuweInhoud();
     S.inhoud.instellingen.pin = pin;
     S.inhoud.spelers = Array.from({ length: aantal }, (_, i) => ({ id: 'test' + (i + 1), naam: 'Testspeler ' + (i + 1), foto: null }));
-    S.inhoud.lijsten = Object.fromEntries(S.LIJSTEN.map(l => [l, Array.from({ length: 300 }, (_, i) => l === 'categorie' ? `Testcategorie ${i + 1} | ${Array.from({ length: 12 }, (_, k) => 'antwoord ' + (k + 1)).join('; ')}` : `Testvraag ${i + 1} | testantwoord ${i + 1}`).join('\n')]));
+    S.inhoud.lijsten = Object.fromEntries(S.LIJSTEN.map(l => [l, Array.from({ length: 300 }, (_, i) => l === 'categorie' ? `Testcategorie ${i + 1} | ${Array.from({ length: 12 }, (_, k) => 'antwoord ' + (k + 1)).join('; ')}` : `Testvraag ${i + 1} | testantwoord ${i + 1}${l === 'voetbal' && i % 5 !== 4 ? ' | fout 1 | fout 2 | fout 3' : ''}`).join('\n')]));
     S.stand = S.nieuweStand();
     S.inhoud.spelers.forEach((s, i) => { S.stand.drinkers[s.id] = i % 2 === 0; });
   };

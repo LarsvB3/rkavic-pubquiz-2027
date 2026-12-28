@@ -5,7 +5,7 @@
   const TABS = [['spelers', 'Spelers'], ['teams', 'Teams'], ['categorie', '1 Categorie'], ['voetbal', '2 Voetbal'], ['muziek', '3 Muziek'], ['team', '4 Ken je team'], ['finale', '5 Finale'], ['geluid', 'Geluid'], ['spel', 'Instellingen'], ['backup', 'Back-up']];
   const STIJL = { karate: 'Karatetrap', beuk: 'Schouderduw', kopstoot: 'Kopstoot' };
   const SOORT = { goed: ['Overwinning', 'Speelt als een team een ronde of de quiz wint.'], pech: ['Pech', 'Speelt als een team laatste is geworden.'], uitleg: ['Uitleg aan het begin', 'Speelt door zolang de uitleg op het scherm staat.'] };
-  const HULP = { categorie: 'Categorie | antwoord; antwoord; antwoord', voetbal: 'Vraag | antwoord', muziek: 'Vraag | antwoord', team: 'Eén vraag per regel, bijvoorbeeld: Wie is altijd te laat?', finale: 'Vraag | antwoord' };
+  const HULP = { categorie: 'Categorie | antwoord; antwoord; antwoord', voetbal: 'Vraag | goed antwoord | fout | fout | fout', muziek: 'Vraag | antwoord', team: 'Eén vraag per regel, bijvoorbeeld: Wie is altijd te laat?', finale: 'Vraag | antwoord' };
   let openLijst = null;
 
   const tab = () => S.args().tab || 'spelers';
@@ -41,7 +41,7 @@
       <h3>Terugzetten</h3><p>Een back-up komt terug als nieuwe variant. Er wordt dus nooit iets overschreven.</p>${bestand('backupTerug', '', 'Back-up kiezen', '.json,application/json')}
       <h3>Voorbereiden voor een nieuwe groep</h3><p>Haalt alle poppetjes, figuren en muziek uit deze variant. Vragen, namen en teams blijven staan.</p><button class="rk-knop" data-act="nieuweGroep">Poppetjes en muziek weghalen</button>`
   };
-  for (const l of S.LIJSTEN) P[l] = () => `<h2>${esc(S.onderdeel(l).naam)}</h2><p>Eén regel per item: <code>${HULP[l]}</code></p><div id="rk-controle">${controle(l)}</div>
+  for (const l of S.LIJSTEN) P[l] = () => `<h2>${esc(S.onderdeel(l).naam)}</h2><p>Eén regel per item: <code>${HULP[l]}</code></p>${l === 'voetbal' ? '<p>Het goede antwoord staat vooraan; het spel husselt ze zelf. Vul je alleen het goede antwoord in, dan typen de teams zelf een antwoord. Zet andere goede schrijfwijzen erachter met een puntkomma.</p>' : ''}<div id="rk-controle">${controle(l)}</div>
     ${openLijst === l ? `<textarea class="rk-lijst" rows="18" spellcheck="false" data-input="lijst" data-w="${l}">${esc(S.inhoud.lijsten[l])}</textarea><button class="rk-knop" data-act="lijstDicht">Lijst dichtdoen</button>` : `<div class="rk-gesloten"><p>De lijst is dicht, zodat niemand meekijkt.</p><button class="rk-knop" data-act="lijstOpen" data-w="${l}">Lijst openen</button></div>`}
     <h3>Niet herhalen</h3><p>Een nieuw spel gaat verder bij regel ${(S.inhoud.gespeeld[l] || 0) + 1}.</p><button class="rk-knop" data-act="vanVoren" data-w="${l}">Weer bij regel 1 beginnen</button>`;
 

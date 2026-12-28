@@ -3,7 +3,7 @@
 Een pubquiz voor een voetbalteam. De laptop hangt aan de tv, iedereen speelt mee met zijn eigen telefoon.
 Drie teams lopen over een voetbalveld van 100 meter: één punt is één meter.
 
-**Stand van zaken:** het fundament en ronde 1 (categorieronde) werken. Bij ronde 2 t/m 5 geef je de punten nog met de hand, zodat je de hele avond al kunt doorlopen.
+**Stand van zaken:** het fundament, ronde 1 (categorieronde) en ronde 2 (profvoetbalkennis) werken. Bij ronde 3 t/m 5 geef je de punten nog met de hand, zodat je de hele avond al kunt doorlopen.
 
 ## Voor de avond
 
@@ -51,6 +51,17 @@ Drie teams lopen over een voetbalveld van 100 meter: één punt is één meter.
 
 Er staan 18 categorieën klaar. Een nieuw spel gaat verder waar je gebleven was. Speel je de categorieronde in het echt om te oefenen, begin dan daarna in Voorbereiden weer bij regel 1. In de testmodus hoeft dat niet.
 
+**Ronde 2: profvoetbalkennis.** Twaalf vragen, alle teams tegelijk.
+1. De vraag komt op de tv. Lees hem rustig voor; de antwoorden zijn nog verborgen.
+2. `spatie` toont de antwoorden en start de klok van 30 seconden. Per team geeft één speler het antwoord op de telefoon, elke vraag iemand anders. Tot de tijd om is mag dat nog veranderen. De tv laat alleen zien dát er een antwoord is; jij ziet ze op je eigen telefoon.
+3. Is iedereen klaar, dan sluit `spatie` de antwoorden eerder. `Enter` pauzeert de klok.
+4. `spatie` toont het goede antwoord. Goed is +3 meter, fout of geen antwoord is een slok.
+5. Ben je het niet eens met de computer, bijvoorbeeld bij een typefout? Kies **Toch goed** of **Toch fout**, op de tv of op je telefoon.
+
+Heeft een team geen telefoon, dan klik je zelf op de letter. Bij een open vraag beoordeel je het antwoord dan met **Toch goed**.
+
+Er staan 60 vragen klaar, waarvan 12 open vragen. Een eigen meerkeuzevraag schrijf je als `Vraag | goed antwoord | fout | fout | fout`; het spel husselt de antwoorden. Een open vraag schrijf je als `Vraag | antwoord; andere schrijfwijze`. Ook hier gaat een nieuw spel verder waar je gebleven was; begin na het oefenen weer bij regel 1.
+
 **Adtjes.**
 - De winnaar van een ronde deelt er zoveel uit als het team drinkers heeft.
 - De verliezer neemt er sowieso één.
@@ -86,7 +97,7 @@ Namen, foto's, muziek en vragen die je zelf invult staan alleen in jouw browser 
 - Draai de testreeks `opslag` los van de andere; onder drukte start het geluid te laat en lijkt de muziektest te mislukken.
 - Een nieuw spel is een module in `SPEL.spelen[id]`; zie `js/schermen.js`.
 - Verander je voorbeeldinhoud, schrijf dan een migratie; de regels staan in `js/opslag.js`.
-- Testen: `pip install aiohttp playwright`, start `python hulp/testserver.py` en draai `python hulp/test.py telefoons`, `categorie`, `dertig` en `opslag`. Chrome moet geïnstalleerd zijn.
+- Testen: `pip install aiohttp playwright`, start `python hulp/testserver.py` en draai `python hulp/test.py telefoons`, `categorie`, `voetbal`, `dertig` en `opslag`. Chrome moet geïnstalleerd zijn.
 - Puntenverdeling narekenen: `python hulp/simulatie.py`.
 
 ### Voorstel voor de punten

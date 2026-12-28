@@ -97,8 +97,14 @@
   S.bediener = tid => S.leden(tid).find(s => S.net.spelerVerbonden(s.id)) || null;
 
   /* ---------- Lijsten ---------- */
+  /* "Vraag | goed | fout | fout | fout" of "Vraag | antwoord; andere schrijfwijze" (open vraag). */
+  S.leesVraag = r => {
+    const [vraag, ...a] = String(r).split('|').map(x => x.trim());
+    if (!vraag || !a.length || a.length > 4 || a.some(x => !x) || new Set(a.map(x => x.toLowerCase())).size !== a.length) return null;
+    return a.length > 1 ? { vraag, goed: a[0], fout: a.slice(1) } : { vraag, goed: a[0].split(';')[0].trim(), ook: a[0].split(';').map(x => x.trim()).filter(Boolean), fout: [] };
+  };
   S.regels = naam => S.inhoud.lijsten[naam].split('\n').map(r => r.trim()).filter(Boolean);
-  S.goedeRegel = (naam, r) => naam === 'team' ? r.length > 3 : /^[^|]+\|\s*\S/.test(r);
+  S.goedeRegel = (naam, r) => naam === 'team' ? r.length > 3 : naam === 'voetbal' ? S.leesVraag(r) !== null : /^[^|]+\|\s*\S/.test(r);
   /* Geeft de volgende bruikbare regel en onthoudt waar we zijn, zodat er niets herhaald wordt. */
   S.volgendeRegel = naam => {
     const r = S.regels(naam), g = S.inhoud.gespeeld;
