@@ -746,8 +746,11 @@ def team(pw, b):
 def finale(pw, b):
     h = oud(b, {"lijsten": {"finale": "Eigen vraag | Ja | 3\nWelke kleur kaart betekent van het veld af? | Rood | 1\nIn welke stad speelt NEC? | Nijmegen | 1"}}, 5)
     ok("migratie: makkelijke vragen weg, eigen vraag blijft, nieuwe erbij", h.evaluate("(r=>r[0].startsWith('Eigen')&&!r.some(x=>x.includes('kleur kaart'))&&r.length===SPEL.VOORBEELD.finale.length+1&&!!localStorage['rkpq27.oud.v.v5'])(SPEL.regels('finale'))"))
+    ok("migratie 6 naar 7: bekende vragen weg, eigen en aangepaste regels blijven", h.evaluate("""()=>{const B=SPEL.VOORBEELD_WEG.finaleBekend,F=SPEL.VOORBEELD.finale,mijn=B[0].replace('?','??'),oud=['Eigen vraag | x | 2',mijn].concat(B,F.slice(0,300));
+      const r=SPEL.migreer({versie:6,lijsten:{finale:oud.join('\\n')}}).lijsten.finale.split('\\n');
+      return r[0]==='Eigen vraag | x | 2'&&r[1]===mijn&&r.length===F.length+2&&!B.some(x=>r.includes(x))&&new Set(F.map(x=>x.split('|')[0])).size===F.length&&F.every(x=>SPEL.leesFinale(x))}"""))
     r = h.evaluate("SPEL.VOORBEELD.finale.map(SPEL.leesFinale)")
-    ok("finalevragen: vorm klopt, geen dubbele, alle niveaus", all(r) and len(r) >= 300 and len({x["vraag"].lower() for x in r}) == len(r) and all(sum(x["niveau"] == n for x in r) >= m for n, m in ((1, 30), (2, 150), (3, 120))), len(r))
+    ok("finalevragen: vorm klopt, geen dubbele, alle niveaus", all(r) and len(r) >= 300 and len({x["vraag"].lower() for x in r}) == len(r) and all(sum(x["niveau"] == n for x in r) >= m for n, m in ((1, 10), (2, 150), (3, 150))), len(r))
     L, A, B, C = (telefoon(pw, b, h, i) for i in (None, 0, 5, 10))
     h.keyboard.press("5")
     past(h, "intro finale")

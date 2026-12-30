@@ -86,7 +86,7 @@ De muziek staat alleen in de browser van jouw laptop. Neem haar mee naar een and
 5. Staan er spelers gelijk op de laatste plek, dan volgt een beslissing zonder klok: goed is door, fout is eruit.
 6. Wie overblijft, pakt alle 25 meter voor het team. Een team kan nu voorbij de 83 meter.
 
-Werkt een telefoon niet, klik dan op het vak van de speler of druk op `1` t/m `6`. Er staan 377 vragen klaar op drie niveaus. De makkelijkste komen alleen in ronde 1 voor, de laatste ronde heeft alleen moeilijke. Een eigen vraag schrijf je als `Vraag | antwoord | niveau`, met niveau 1, 2 of 3.
+Werkt een telefoon niet, klik dan op het vak van de speler of druk op `1` t/m `6`. Er staan 400 vragen klaar op drie niveaus. De makkelijkste komen alleen in ronde 1 voor, de laatste ronde heeft alleen moeilijke. Een eigen vraag schrijf je als `Vraag | antwoord | niveau`, met niveau 1, 2 of 3.
 
 **Adtjes.**
 - De winnaar van een ronde deelt er zoveel uit als het team drinkers heeft.

@@ -3,7 +3,7 @@
   'use strict';
   const S = window.SPEL, V = S.VOOR;
 
-  S.VERSIE = 6;
+  S.VERSIE = 7;
   S.LIJSTEN = ['categorie', 'voetbal', 'muziek', 'team', 'finale'];
   S.MUZIEK = ['goed', 'pech', 'uitleg', 'gelijk'];
 
@@ -82,7 +82,9 @@
       return i;
     },
     // 5 > 6: finale moeilijker; de makkelijkste vragen eruit, nieuwe erachter
-    5: i => { i.lijsten.finale = S.vervangVoorbeeld(i.lijsten.finale, S.VOORBEELD_WEG.finaleMakkelijk, S.VOORBEELD.finale); return i; }
+    5: i => { i.lijsten.finale = S.vervangVoorbeeld(i.lijsten.finale, S.VOORBEELD_WEG.finaleMakkelijk, S.VOORBEELD.finale); return i; },
+    // 6 > 7: vragen die elke voetbalfan weet eruit; meer Nederlands voetbal, broers, vaders en zonen erbij
+    6: i => { i.lijsten.finale = S.vervangVoorbeeld(i.lijsten.finale, S.VOORBEELD_WEG.finaleBekend, S.VOORBEELD.finale); return i; }
   };
 
   S.vervangVoorbeeld = (tekst, oud, nieuw) => {
