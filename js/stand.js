@@ -96,6 +96,31 @@
   /* De bediener van een team: het eerste lid met een verbonden telefoon. */
   S.bediener = tid => S.leden(tid).find(s => S.net.spelerVerbonden(s.id)) || null;
 
+  /* ---------- Spelers herkennen in tekst, zodat hun gezicht erbij kan ----------
+     Een voornaam telt alleen als er maar één speler zo heet. */
+  const plat = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const voornaam = s => plat(s.naam).split(' ')[0];
+  const enige = v => { const l = S.inhoud.spelers.filter(s => voornaam(s) === v); return l.length === 1 ? l[0] : null; };
+  S.spelerUit = tekst => {
+    const x = plat(tekst), heel = S.inhoud.spelers.find(s => plat(s.naam) === x);
+    if (heel || !x) return heel || null;
+    const s = enige(x.split(' ')[0]);
+    return s && (!x.includes(' ') || !plat(s.naam).includes(' ')) ? s : null;   // "Jan" en "Jan Jansen" zijn dezelfde
+  };
+  S.spelersIn = tekst => {
+    let x = ` ${plat(tekst)} `;
+    const uit = [];
+    for (const s of S.inhoud.spelers) {
+      const n = plat(s.naam);
+      if (n.includes(' ') && (x.includes(` ${n} `) || x.includes(` ${n}s `))) { uit.push(s); x = x.replace(n, ' '); }
+    }
+    const woorden = String(tekst).split(/[^\p{L}\d]+/u).filter(w => /^\p{Lu}/u.test(w)).map(plat).filter(w => x.includes(` ${w} `));
+    for (const w of woorden) { const s = enige(w) || (w.endsWith('s') ? enige(w.slice(0, -1)) : null); if (s && !uit.includes(s)) uit.push(s); }
+    return uit;
+  };
+  /* Wat een telefoon van een speler moet weten om het gezicht te tonen. */
+  S.mens = s => s ? { id: s.id, naam: s.naam, foto: s.foto } : null;
+
   /* ---------- Lijsten ---------- */
   /* "Vraag | goed | fout | fout | fout" of "Vraag | antwoord; andere schrijfwijze" (open vraag).
      Meer goede antwoorden: "Vraag | goed; goed | fout | fout". Hoogstens acht antwoorden om uit te kiezen.

@@ -132,8 +132,7 @@
     d.tel = d.gelijk.n * 2; d.stap = 'antwoord';
     bewaarTeken();
     const tekst = (d.gelijk.tekst || `Iedereen een ${w.adt}!`).replace(/adtje/i, m => m[0] === 'A' ? w.adt[0].toUpperCase() + w.adt.slice(1) : w.adt);
-    const woorden = (d.gelijk.tekst + ' ' + d.vraag).toLowerCase().split(/[^\p{L}]+/u);
-    const wie = S.inhoud.spelers.find(s => woorden.includes(s.naam.trim().split(/\s+/)[0].toLowerCase()));
+    const wie = S.spelersIn(d.gelijk.tekst)[0] || S.spelersIn(d.vraag)[0];
     S.moment({ soort: 'gelijk', titel: 'Gelijkspel!', tekst, namen: wie ? [wie] : [] });
   }
   function wissel(tid) {
@@ -161,9 +160,13 @@
     return true;
   }
 
-  /* ---------- Tv ---------- */
+  /* ---------- Tv ----------
+     In ronde 4 krijgt elke speler in de vraag of de antwoorden zijn eigen gezicht, zodra er een poppetje is. */
+  const metPop = s => s && s.foto && S.fotos[s.foto] ? s : null;
+  const wie = x => o.gezichten ? metPop(S.spelerUit(x)) : null;
+  const inVraag = d => o.gezichten ? S.spelersIn(d.vraag).filter(metPop).slice(0, 3) : [];
   const telling = d => `<div class="rk-vtelling">${d.opties.map((x, i) => `<div id="rk-vtel${i}"><h2>${esc(x)}</h2><output>${stemmen(d, i)}</output><span><u style="width:${stemmen(d, i) / d.gelijk.n * 100}%"></u></span></div>`).join('')}</div>`;
-  const opties = d => d.gelijk && (d.stap === 'telling' || d.stap === 'antwoord') ? telling(d) : `<ol class="rk-vopties ${d.opties.length > 6 ? 'rk-vveel' : d.opties.length > 4 ? 'rk-vmeer' : ''}">${d.opties.map((x, i) => `<li class="${d.stap === 'antwoord' ? (goedeVan(d).includes(x) ? 'rk-raak' : 'rk-mis') : ''}"><i>${LETTERS[i]}</i><span>${esc(x)}</span></li>`).join('')}</ol>`;
+  const opties = d => d.gelijk && (d.stap === 'telling' || d.stap === 'antwoord') ? telling(d) : `<ol class="rk-vopties ${d.opties.length > 6 ? 'rk-vveel' : d.opties.length > 4 ? 'rk-vmeer' : ''}">${d.opties.map((x, i) => `<li class="${d.stap === 'antwoord' ? (goedeVan(d).includes(x) ? 'rk-raak' : 'rk-mis') : ''}"><i>${LETTERS[i]}</i>${S.avatar(wie(x))}<span>${esc(x)}</span></li>`).join('')}</ol>`;
   const open = d => d.stap === 'antwoord' ? `<p class="rk-vopen rk-raak">${esc(d.goed)}</p>` : '<p class="rk-vopen">Open vraag: typ het antwoord</p>';
   const gaf = (d, t) => {
     const a = d.antw[t.id];
@@ -176,12 +179,12 @@
       ? `<b class="rk-vuit">${d.stap === 'telling' ? 'Spannend…' : 'Gelijkspel'}</b><small>${esc(gaf(d, t))}</small>`
       : d.stap === 'antwoord'
       ? `<b class="rk-vuit">${(u.goed ? S.icoon('klaar') : '')}${u.goed ? `+${GOED} meter` : `Fout: ${S.woord().slok}`}</b><small>${esc(gaf(d, t))}</small><button class="rk-klein" data-act="vWissel" data-w="${esc(t.id)}">${d.opties ? (u.goed ? 'Toch fout' : 'Toch goed') : u.goed ? 'Afkeuren' : 'Goedkeuren'}</button>`
-      : `<b class="rk-vuit">${d.stap === 'lees' ? 'Klaar?' : er ? 'Antwoord is binnen' : d.antw[t.id] ? `${d.antw[t.id].length} van ${d.goede.length} gekozen` : d.stap === 'dicht' ? 'Geen antwoord' : 'Overlegt…'}</b><small>${a ? `${esc(a.naam)} antwoordt` : 'Geen telefoon verbonden'}</small>${!a && d.stap === 'open' && d.opties ? `<div class="rk-rij rk-midden">${d.opties.map((x, i) => `<button class="rk-klein ${d.antw[t.id] === x || (d.goede && (d.antw[t.id] || []).includes(x)) ? 'rk-actief' : ''}" data-act="vKies" data-w="${esc(t.id)}|${i}">${LETTERS[i]}</button>`).join('')}</div>` : ''}`;
+      : `<b class="rk-vuit">${d.stap === 'lees' ? 'Klaar?' : er ? 'Antwoord is binnen' : d.antw[t.id] ? `${d.antw[t.id].length} van ${d.goede.length} gekozen` : d.stap === 'dicht' ? 'Geen antwoord' : 'Overlegt…'}</b><small>${a ? S.gezicht(a, 'antwoordt') : 'Geen telefoon verbonden'}</small>${!a && d.stap === 'open' && d.opties ? `<div class="rk-rij rk-midden">${d.opties.map((x, i) => `<button class="rk-klein ${d.antw[t.id] === x || (d.goede && (d.antw[t.id] || []).includes(x)) ? 'rk-actief' : ''}" data-act="vKies" data-w="${esc(t.id)}|${i}">${LETTERS[i]}</button>`).join('')}</div>` : ''}`;
     return `<div class="${er && d.stap !== 'antwoord' ? 'rk-vbinnen' : ''} ${u ? (u.goed ? 'rk-vgoed' : 'rk-vfout') : ''}" style="${kleur(t)}">${S.pop(t)}<div><h2>${esc(t.naam)}</h2>${s}</div></div>`;
   };
   const scherm = d => d.stap === 'leeg' ? '<h1>Er staan geen vragen in Voorbereiden</h1><p>Vul ze aan, of ga door naar de uitslag.</p>'
     : `<div class="rk-vkop"><span class="rk-rondenr">Vraag ${d.nr + 1} van ${d.max}</span>${d.goede ? `<span class="rk-vkies">Kies er ${d.goede.length}: alleen goed als ze allemaal kloppen</span>` : ''}${o.muziek ? `<span id="rk-vmuziek" class="rk-vmuziek ${klinkt() ? 'rk-speelt' : ''}"><i></i><i></i><i></i><i></i><i></i><b>${klinkt() ? 'Luister goed' : 'De muziek staat stil'}</b></span>` : ''}${d.stap === 'open' || d.stap === 'dicht' ? `<output id="rk-vklok" class="${d.rest <= 5 && d.stap === 'open' ? 'rk-krap' : ''}">${d.rest}</output>` : ''}</div>
-      <h1 class="rk-vvraag ${d.vraag.length > 75 ? 'rk-vlang' : ''}">${esc(d.vraag)}</h1>${o.onder ? `<p class="rk-vonder">${o.onder}</p>` : ''}
+      <div class="rk-vtitel">${inVraag(d).map(s => S.avatar(s)).join('')}<h1 class="rk-vvraag ${d.vraag.length > 75 ? 'rk-vlang' : ''}">${esc(d.vraag)}</h1></div>${o.onder ? `<p class="rk-vonder">${o.onder}</p>` : ''}
       <div class="rk-vtijd"><i id="rk-vbalk" style="width:${d.stap === 'lees' ? 100 : d.stap === 'open' ? d.rest / SECONDEN * 100 : 0}%"></i></div>
       ${d.stap === 'lees' ? `<p class="rk-vopen">${d.opties ? 'Straks zie je de antwoorden' : 'Dit is een open vraag'}</p>` : d.opties ? opties(d) : open(d)}
       <div class="rk-vteams">${S.inhoud.teams.map(t => teamvak(d, t)).join('')}</div>`;
@@ -208,15 +211,15 @@
     tel: (sp, t) => {
       const d = D(); if (!t || !d.stap || d.stap === 'leeg') return null;
       const a = aanvoerder(t.id), ik = a && a.id === sp.id, mijn = d.antw[t.id];
-      if (d.stap === 'lees') return { kop: `Vraag ${d.nr + 1}`, tekst: `${o.muziek ? 'Luister naar de muziek.' : 'Luister goed.'} ${ik ? 'Jij geeft zo het antwoord voor je team!' : a ? `${a.naam} geeft het antwoord.` : ''}` };
+      if (d.stap === 'lees') return { kop: `Vraag ${d.nr + 1}`, tekst: `${o.muziek ? 'Luister naar de muziek.' : 'Luister goed.'} ${ik ? 'Jij geeft zo het antwoord voor je team!' : a ? `${a.naam} geeft het antwoord.` : ''}`, blokken: a && !ik ? [{ b: 'mensen', groot: true, mensen: [S.mens(a)] }] : [] };
       if (d.stap === 'open') {
         const vol = klaarMet(d, mijn), n = d.goede ? d.goede.length : 1;
         const v = { kop: ik ? 'Jij geeft het antwoord' : 'Overleg met je team', tekst: `${d.vraag}${o.onder ? ' ' + o.onder : ''}${d.goede ? ` Kies er ${n}.` : ''}${mijn !== undefined ? (vol ? ` Jullie antwoord: ${zeg(mijn)}.` : ` Nog ${n - mijn.length} kiezen.`) : ''}`, blokken: [] };
         if (ik) {
           v.tekst += vol ? (d.goede ? ' Tik er een weg om te veranderen.' : ' Je kunt het nog veranderen.') : '';
-          v.blokken.push(d.opties ? { b: 'knoppen', knoppen: d.opties.map((x, i) => ({ act: 'kies', w: d.nr + '|' + i, label: `${LETTERS[i]}. ${x}`, stijl: (d.goede ? (mijn || []).includes(x) : mijn === x) ? 'hoofd' : '', uit: !!d.goede && vol && !mijn.includes(x) })) }
+          v.blokken.push(d.opties ? { b: 'knoppen', knoppen: d.opties.map((x, i) => ({ act: 'kies', w: d.nr + '|' + i, sp: S.mens(wie(x)), label: `${LETTERS[i]}. ${x}`, stijl: (d.goede ? (mijn || []).includes(x) : mijn === x) ? 'hoofd' : '', uit: !!d.goede && vol && !mijn.includes(x) })) }
             : { b: 'invoer', act: 'typ', sleutel: 'v' + d.nr, plek: 'Jullie antwoord', label: mijn !== undefined ? 'Antwoord veranderen' : 'Antwoord versturen' });
-        } else if (a) v.tekst += ` ${a.naam} vult het in.`;
+        } else if (a) { v.tekst += ` ${a.naam} vult het in.`; v.blokken.push({ b: 'mensen', groot: true, mensen: [S.mens(a)] }); }
         return v;
       }
       if (d.stap === 'dicht') return { kop: 'De tijd is om', tekst: mijn !== undefined ? `Jullie antwoord: ${zeg(mijn)}.${klaarMet(d, mijn) ? '' : ' Dat zijn er te weinig.'}` : 'Jullie hebben geen antwoord gegeven.' };
@@ -254,5 +257,5 @@
   };
   S.maakQuiz(Object.assign({ id: 'voetbal', kort: 'Voetbal', vragen: 12, wissel: true }, uitLijst('voetbal')));
   S.maakQuiz({ id: 'muziek', kort: 'Muziek', vragen: 10, muziek: true, aantal: () => S.muziekKlaar().length, volgende: S.volgendeMuziek });
-  S.maakQuiz(Object.assign({ id: 'team', kort: 'Ken je team', vragen: 10, onder: 'Welk antwoord heeft het team gegeven, denken jullie?' }, uitLijst('team', metNamen)));
+  S.maakQuiz(Object.assign({ id: 'team', kort: 'Ken je team', vragen: 10, gezichten: true, onder: 'Welk antwoord heeft het team gegeven, denken jullie?' }, uitLijst('team', metNamen)));
 })();

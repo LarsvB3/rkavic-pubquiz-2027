@@ -78,6 +78,8 @@ De muziek staat alleen in de browser van jouw laptop. Neem haar mee naar een and
 - Gelijkspel: `Vraag | antwoord A = antwoord B | gelijk 8 | Adtje voor Jan!`. De stemmen lopen op tot 8-8, daarna komt het grote scherm met de muziek van **Geluid > Gelijkspel**. Niemand krijgt meters of een slok.
 - Alleen `Vraag | naam van een speler`: het spel kiest er drie andere spelers bij.
 
+**Gezichten.** Het poppetje van een speler (**Voorbereiden > Spelers**) komt overal terug: bij het loten, bieden, antwoorden, adtjes en in de finale, op de tv en op de telefoon. In ronde 4 ook bij de antwoorden en bij een vraag over een speler. Schrijf de naam daar hetzelfde als bij Spelers; alleen de voornaam mag als er maar één speler zo heet.
+
 **Ronde 5: snelheidsfinale.** Elk team stuurt twee spelers naar voren. Zij hebben elk hun eigen telefoon nodig.
 1. Elk team kiest de spelers op de telefoon. Jij kunt ze ook op de tv aanklikken.
 2. Een ronde duurt 100 seconden. Lees de vraag voor; wie het eerst drukt, mag antwoorden. De klok loopt door.

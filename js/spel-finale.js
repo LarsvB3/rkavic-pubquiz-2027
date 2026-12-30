@@ -150,19 +150,19 @@
     return `<button class="rk-ftegel ${d.drukker === id ? 'rk-fdruk' : ''} ${eruit ? 'rk-feruit' : ''} ${inStrijd ? '' : 'rk-fveilig'}" style="${stijl(t)}" data-act="fDruk" data-w="${esc(id)}">${sp ? S.avatar(sp, 'rk-middel') : ''}<span><b>${esc(naam(id))}</b><small>${esc(t ? t.pion : '')}</small></span>${d.stap === 'klaar' ? '' : `<output>${d.score[id] || 0}</output>`}${['speel', 'beslis'].includes(d.stap) && i < 9 ? `<kbd>${i + 1}</kbd>` : ''}</button>`;
   };
   const tegels = (d, l) => `<div class="rk-ftegels" style="--n:${l.length === 4 ? 2 : Math.min(l.length, l.length > 6 ? 5 : 3)}">${l.map((id, i) => tegel(d, id, i)).join('')}</div>`;
-  const vorig = d => d.vorig ? `<p class="rk-fvorig">Vorige: <b>${esc(d.vorig.antwoord)}</b>${d.vorig.id ? ` · ${esc(naam(d.vorig.id))} had het ${d.vorig.goed ? 'goed' : 'fout'}` : ''}</p>` : '';
+  const beurt = (d, tekst) => `<p class="rk-fbeurt" style="${stijl(S.teamVan(d.drukker))}">${S.avatar(S.speler(d.drukker))}<span>${esc(naam(d.drukker))} ${esc(tekst)}</span></p>`;
+  const vorig = d => d.vorig ? `<p class="rk-fvorig">Vorige: <b>${esc(d.vorig.antwoord)}</b>${d.vorig.id ? ` ${S.speler(d.vorig.id) ? S.gezicht(S.speler(d.vorig.id), `had het ${d.vorig.goed ? 'goed' : 'fout'}`) : ''}` : ''}</p>` : '';
   const wijzer = d => `<div class="rk-fwijzer"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="98" fill="#17120e"/><circle id="rk-fring" cx="100" cy="100" r="87" fill="none" stroke="#fff" stroke-width="13" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100 - d.rest / SECONDEN * 100}" transform="rotate(-90 100 100)"/></svg><output id="rk-fklok" class="${d.rest <= 10 && d.rest ? 'rk-krap' : ''}">${d.rest}</output></div>`;
   const vraagvak = d => {
-    const t = d.drukker && S.teamVan(d.drukker);
-    return `<div class="rk-fvraag"><h1>${d.pauze ? 'Pauze' : d.vraag ? esc(d.vraag.vraag) : 'De vragen zijn op'}</h1>${d.drukker ? `<p class="rk-fbeurt" style="${stijl(t)}">${esc(naam(d.drukker))} mag antwoorden!</p>` : vorig(d)}</div>`;
+    return `<div class="rk-fvraag"><h1 class="${d.vraag && d.vraag.vraag.length > 80 ? 'rk-flang' : ''}">${d.pauze ? 'Pauze' : d.vraag ? esc(d.vraag.vraag) : 'De vragen zijn op'}</h1>${d.drukker ? beurt(d, 'mag antwoorden!') : vorig(d)}</div>`;
   };
   const kop = d => `<span class="rk-rondenr">Finale, ronde ${d.ronde}</span>`;
   const regel = d => { const n = afvallers(d); return d.spelers.length === 2 ? 'De laatste twee. Wie wint, pakt alles!' : `${d.spelers.length} spelers, ${n === 1 ? 'één valt' : 'twee vallen'} af`; };
   const lijf = {
-    kies: d => `<div class="rk-fkop"><h1>Wie gaan er naar voren?</h1><p>Elk team kiest twee spelers.</p></div><div class="rk-fkies">${S.inhoud.teams.map(t => { const b = S.bediener(t.id), k = d.keus[t.id] || []; return `<div style="${stijl(t)}"><header>${S.pop(t)}<div><h2>${esc(t.naam)}</h2><small>${k.length === nodig(t) ? 'Klaar!' : b ? `${esc(b.naam)} kiest via de telefoon` : 'Klik de spelers aan'}</small></div></header><div>${S.leden(t.id).map(s => `<button class="rk-poppetje ${k.includes(s.id) ? 'rk-gekozen' : ''}" data-act="fKies" data-w="${esc(t.id)}|${esc(s.id)}">${S.avatar(s)}<b>${esc(s.naam)}</b></button>`).join('')}</div></div>`; }).join('')}</div>`,
+    kies: d => `<div class="rk-fkop"><h1>Wie gaan er naar voren?</h1><p>Elk team kiest twee spelers.</p></div><div class="rk-fkies">${S.inhoud.teams.map(t => { const b = S.bediener(t.id), k = d.keus[t.id] || []; return `<div style="${stijl(t)}"><header>${S.pop(t)}<div><h2>${esc(t.naam)}</h2><small>${k.length === nodig(t) ? 'Klaar!' : b ? S.gezicht(b, 'kiest via de telefoon') : 'Klik de spelers aan'}</small></div></header><div>${S.leden(t.id).map(s => `<button class="rk-poppetje ${k.includes(s.id) ? 'rk-gekozen' : ''}" data-act="fKies" data-w="${esc(t.id)}|${esc(s.id)}">${S.avatar(s)}<b>${esc(s.naam)}</b></button>`).join('')}</div></div>`; }).join('')}</div>`,
     klaar: d => `<div class="rk-fkop"><h1>Ronde ${d.ronde}</h1><p>${regel(d)}. Je hebt ${SECONDEN} seconden, iedereen begint op nul.</p></div>${tegels(d, d.spelers)}`,
     speel: d => `<div class="rk-fspel">${wijzer(d)}<div>${kop(d)}${vraagvak(d)}</div></div>${tegels(d, d.spelers)}`,
-    tijd: d => `<div class="rk-fspel">${wijzer(d)}<div>${kop(d)}<div class="rk-fvraag"><h1>De tijd is om!</h1>${d.drukker ? `<p class="rk-fbeurt" style="${stijl(S.teamVan(d.drukker))}">${esc(naam(d.drukker))} mag nog antwoorden: ${esc(d.vraag ? d.vraag.vraag : '')}</p>` : vorig(d)}</div></div></div>${tegels(d, d.spelers)}`,
+    tijd: d => `<div class="rk-fspel">${wijzer(d)}<div>${kop(d)}<div class="rk-fvraag"><h1>De tijd is om!</h1>${d.drukker ? beurt(d, `mag nog antwoorden: ${d.vraag ? d.vraag.vraag : ''}`) : vorig(d)}</div></div></div>${tegels(d, d.spelers)}`,
     beslis: d => `<div class="rk-fkop"><span class="rk-rondenr">Beslissing tussen ${esc(namen(d.strijd))}</span>${vraagvak(d)}<p>Goed is door. Fout is eruit.</p></div>${tegels(d, d.spelers)}`,
     uit: d => `<div class="rk-fkop"><h1>${esc(zin(d.eruit))}</h1><p>${d.spelers.length > 1 ? `Nog ${d.spelers.length} spelers over.` : `${esc(naam(d.spelers[0]))} is als enige over!`}</p></div>${tegels(d, d.spelers.concat(d.eruit).sort((a, b) => (d.score[b] || 0) - (d.score[a] || 0)))}`,
     winnaar: d => { const id = d.spelers[0], sp = S.speler(id), t = S.teamVan(id); return `<div class="rk-fwinnaar" style="${stijl(t)}">${S.confetti(40, t && t.kleur)}${sp ? S.avatar(sp, 'rk-groot') : ''}<h1>${esc(naam(id))} wint de finale!</h1><p>${esc(t ? t.naam : '')} pakt alle ${METERS} meter.</p></div>`; }
@@ -174,6 +174,8 @@
     return knop('fVerder', '', label(d), 'spatie', true) + (d.stap === 'speel' && !d.pauze ? knop('fPauze', '', 'Pauze', 'Enter') : '')
       + (d.vorig && d.vorig.id && ['speel', 'tijd'].includes(d.stap) ? knop('fHerstel', '', `Toch ${d.vorig.goed ? 'fout' : 'goed'}: ${esc(naam(d.vorig.id))}`, 'H') : '');
   };
+
+  const toonMens = id => S.speler(id) ? [{ b: 'mensen', groot: true, mensen: [S.mens(S.speler(id))] }] : [];
 
   S.spelen.finale = {
     eigenKnoppen: true,
@@ -204,15 +206,15 @@
       const ik = d.spelers.includes(sp.id), mee = Object.values(d.keus).some(l => l.includes(sp.id));
       if (d.stap === 'kies') {
         const b = t && S.bediener(t.id), k = t ? d.keus[t.id] || [] : [];
-        if (b && b.id === sp.id) return { kop: 'Wie gaan er naar voren?', tekst: `Kies ${nodig(t)} spelers. Zij hebben hun eigen telefoon nodig om te drukken.`, blokken: [{ b: 'knoppen', knoppen: S.leden(t.id).map(s => ({ act: 'finalist', w: s.id, label: s.naam, stijl: k.includes(s.id) ? 'hoofd' : '' })) }] };
-        return { kop: 'De finale!', tekst: b ? `${b.naam} kiest wie er naar voren gaan. Overleg mee!` : 'Overleg wie er naar voren gaan.' };
+        if (b && b.id === sp.id) return { kop: 'Wie gaan er naar voren?', tekst: `Kies ${nodig(t)} spelers. Zij hebben hun eigen telefoon nodig om te drukken.`, blokken: [{ b: 'knoppen', knoppen: S.leden(t.id).map(s => ({ act: 'finalist', w: s.id, sp: S.mens(s), label: s.naam, stijl: k.includes(s.id) ? 'hoofd' : '' })) }] };
+        return { kop: 'De finale!', tekst: b ? `${b.naam} kiest wie er naar voren gaan. Overleg mee!` : 'Overleg wie er naar voren gaan.', blokken: b ? [{ b: 'mensen', groot: true, mensen: [S.mens(b)] }] : [] };
       }
-      if (d.stap === 'winnaar') return { kop: ik ? 'Jij wint de finale!' : `${naam(d.spelers[0])} wint de finale!`, tekst: `${(S.teamVan(d.spelers[0]) || { naam: '' }).naam} pakt ${METERS} meter.` };
-      if (d.drukker) return d.drukker === sp.id ? { kop: 'Jij mag antwoorden!', tekst: 'Zeg het hardop.' } : { kop: `${naam(d.drukker)} was het snelst`, tekst: 'Even wachten.' };
+      if (d.stap === 'winnaar') return { kop: ik ? 'Jij wint de finale!' : `${naam(d.spelers[0])} wint de finale!`, tekst: `${(S.teamVan(d.spelers[0]) || { naam: '' }).naam} pakt ${METERS} meter.`, blokken: toonMens(d.spelers[0]) };
+      if (d.drukker) return d.drukker === sp.id ? { kop: 'Jij mag antwoorden!', tekst: 'Zeg het hardop.' } : { kop: `${naam(d.drukker)} was het snelst`, tekst: 'Even wachten.', blokken: toonMens(d.drukker) };
       const b = S.buzz.blok(sp);
       if (b) return { kop: d.stap === 'beslis' ? 'Beslissing!' : `Jouw stand: ${punten(d.score[sp.id] || 0)}`, tekst: `Vraag ${d.nr}. Druk zodra je het weet.`, blokken: [b] };
       if (ik) return { kop: d.stap === 'klaar' ? `Klaar voor ronde ${d.ronde}?` : d.stap === 'uit' ? 'Jij bent door!' : d.pauze ? 'Pauze' : 'Even wachten', tekst: d.stap === 'klaar' ? 'Houd je telefoon in je hand. Straks verschijnt de knop.' : 'Kijk naar de tv.' };
-      return { kop: mee ? 'Jij ligt eruit' : 'Moedig ze aan!', tekst: `Nog in de strijd: ${namen(d.spelers)}.` };
+      return { kop: mee ? 'Jij ligt eruit' : 'Moedig ze aan!', tekst: 'Nog in de strijd:', blokken: [{ b: 'mensen', mensen: d.spelers.map(S.speler).filter(Boolean).map(S.mens) }] };
     },
     opTel: (sp, act, w) => {
       const t = S.teamVan(sp.id), b = t && S.bediener(t.id);
@@ -229,6 +231,7 @@
         if (d.vraag && !(d.stap === 'tijd' && !d.drukker)) h.blokken.push({ b: 'geheim', tekst: d.vraag.goed });
         if (d.drukker) {
           h.tekst = `${naam(d.drukker)} antwoordt. ${h.tekst}`; h.verder = 'Kies eerst goed of fout';
+          h.blokken.unshift(...toonMens(d.drukker));
           h.blokken.push({ b: 'knoppen', knoppen: [{ act: 'goed', w: d.nr, label: 'GOED', stijl: 'hoofd' }, { act: 'fout', w: d.nr, label: 'FOUT' }] });
         } else {
           const extra = [];

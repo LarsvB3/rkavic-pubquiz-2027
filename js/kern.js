@@ -151,8 +151,9 @@
   /* ---------- Telefoons ---------- */
   const inTeam = sp => {
     const t = S.teamVan(sp.id);
-    return { kop: t ? t.naam : 'Je doet mee!', tekst: t ? 'Kijk naar de tv.' : 'Kijk naar de tv. Straks word je in een team geloot.', blokken: t ? [{ b: 'mensen', mensen: S.leden(t.id).map(s => ({ id: s.id, naam: s.naam, foto: s.foto })) }] : [] };
+    return { kop: t ? t.naam : 'Je doet mee!', tekst: t ? 'Kijk naar de tv.' : 'Kijk naar de tv. Straks word je in een team geloot.', blokken: t ? [{ b: 'mensen', mensen: S.leden(t.id).map(S.mens) }] : [] };
   };
+  const fotosIn = b => (b.scherm.blokken || []).flatMap(x => (x.mensen || []).concat((x.knoppen || []).map(k => k.sp))).map(m => m && m.foto).filter(Boolean);
   S.telefoonBeeld = c => {
     const b = { t: 'beeld', test: S.test, familie: S.familie(), fotos: [] };
     if (c.leider) {
@@ -161,6 +162,7 @@
       if (S.moment.bezig()) l.tekst = 'Er staat een groot scherm op de tv.';
       b.scherm = { kop: l.kop, tekst: l.tekst, blokken: (l.blokken || []).concat({ b: 'knoppen', knoppen: [{ act: 'toets', w: ' ', label: S.moment.bezig() ? 'Verder' : l.verder || 'Verder', stijl: 'hoofd' }] },
         { b: 'stand', teams: S.rang().map(r => ({ naam: r.t.naam, kleur: r.t.kleur, m: r.m })) }) };
+      b.fotos = fotosIn(b);
       return b;
     }
     if (!c.sp) {
@@ -173,7 +175,7 @@
     b.ik = { id: s.id, naam: s.naam, foto: s.foto, drinkt: S.drinkt(s.id), team: t ? { naam: t.naam, kleur: t.kleur } : null };
     if (!S.familie() && S.stand.drinkers[s.id] === undefined) b.scherm = { drinkvraag: true, kop: 'Drink je vanavond mee?', tekst: 'Zo verdelen we de drinkers eerlijk. Je kunt dit altijd nog veranderen.' };
     else b.scherm = (!S.moment.bezig() && S.view.tel && S.view.tel(s, t)) || inTeam(s);
-    b.fotos = [s.foto].concat((b.scherm.blokken || []).flatMap(x => (x.mensen || []).map(m => m.foto))).filter(Boolean);
+    b.fotos = [...new Set([s.foto].concat(fotosIn(b)).filter(Boolean))];
     return b;
   };
   S.opTelefoon = (sp, act, w, m) => {

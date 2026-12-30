@@ -216,7 +216,7 @@
         return `<h1>${esc(kop)}</h1><div class="rk-adt">${S.inhoud.teams.map(t => {
           const n = S.adtOntvangt(a, t.id), max = S.drinkers(t.id).length;
           return `<div style="${kleur(t)}"><h2>${esc(t.naam)}</h2>${S.familie() ? '' : glazen(n, Math.max(max, n))}<output>${n}</output><small>${n === 1 ? w.adt : w.adts}, maximaal ${Math.max(max, n)}</small>${a.moet[t.id] ? `<p>Laatste deze ronde: één ${w.adt} is verplicht.</p>` : ''}
-            ${a.uit[t.id] ? `<p>Nog ${S.adtOver(a, t.id)} van ${a.uit[t.id]} uit te delen.${S.bediener(t.id) ? ` ${esc(S.bediener(t.id).naam)} deelt uit via de telefoon.` : ''}</p>` : ''}
+            ${a.uit[t.id] ? `<p>Nog ${S.adtOver(a, t.id)} van ${a.uit[t.id]} uit te delen.</p>${S.bediener(t.id) ? S.gezicht(S.bediener(t.id), 'deelt uit via de telefoon') : ''}` : ''}
             ${a.klaar ? '' : geven.filter(g => g !== t.id).map(g => `<div class="rk-rij">${knop('adt', g + '|' + t.id + '|-1', '−1', '', false, !S.adtKan(a, g, t.id, -1))}${knop('adt', g + '|' + t.id + '|1', '+1' + (geven.length > 1 ? ' van ' + esc(S.team(g).pion) : ''), '', false, !S.adtKan(a, g, t.id, 1))}</div>`).join('')}
             <div class="rk-minirij">${S.drinkers(t.id).slice(0, 8).map(s => S.avatar(s)).join('')}</div></div>`;
         }).join('')}</div>`;
@@ -338,11 +338,11 @@
   const opnieuw = () => { uit = null; S.buzz.start(() => true, (sp, d) => { uit = d; S.geluid.speel('buzzer'); S.teken(); }); };
   K.buzzer = {
     naam: 'buzzer', zacht: () => true, begin: opnieuw, weg: () => { S.buzz.stop(); uit = null; },
-    render: () => `<section class="rk-mid"><h1>${uit ? esc(uit[0].sp.naam) + ' was het snelst!' : 'Druk zo snel als je kunt'}</h1>${uit ? `<div class="rk-buzzwie">${S.avatar(uit[0].sp, 'rk-groot')}</div><ol class="rk-dia-lijst">${uit.slice(0, 5).map((d, i) => `<li>${esc(d.sp.naam)}${i ? ` +${Math.round(d.t - uit[0].t)} ms` : ''}</li>`).join('')}</ol>` : `<p>${S.net.verbonden()} telefoons verbonden. Iedereen heeft nu een grote knop op het scherm.</p>`}
+    render: () => `<section class="rk-mid"><h1>${uit ? esc(uit[0].sp.naam) + ' was het snelst!' : 'Druk zo snel als je kunt'}</h1>${uit ? `<div class="rk-buzzwie">${S.avatar(uit[0].sp, 'rk-groot')}</div><ol class="rk-dia-lijst">${uit.slice(0, 5).map((d, i) => `<li>${S.gezicht(d.sp, i ? `+${Math.round(d.t - uit[0].t)} ms` : '')}</li>`).join('')}</ol>` : `<p>${S.net.verbonden()} telefoons verbonden. Iedereen heeft nu een grote knop op het scherm.</p>`}
       <div class="rk-rij rk-onder">${knop('buzzOpnieuw', '', 'Nog een keer', 'spatie', true)}${knop('ga', 'start', 'Terug', 'Esc')}</div></section>`,
     act: { buzzOpnieuw: () => { opnieuw(); S.teken(); } },
     toets: e => { if (spatie(e)) { opnieuw(); S.teken(); return true; } if (e.key === 'Escape') { S.ga('start'); return true; } },
-    tel: s => { const b = S.buzz.blok(s); return b ? { kop: 'Buzzertest', blokken: [b] } : { kop: uit ? (uit[0].sp.id === s.id ? 'Jij was het snelst!' : `${uit[0].sp.naam} was sneller`) : 'Buzzertest' }; },
+    tel: s => { const b = S.buzz.blok(s); return b ? { kop: 'Buzzertest', blokken: [b] } : { kop: uit ? (uit[0].sp.id === s.id ? 'Jij was het snelst!' : `${uit[0].sp.naam} was sneller`) : 'Buzzertest', blokken: uit ? [{ b: 'mensen', groot: true, mensen: [S.mens(uit[0].sp)] }] : [] }; },
     leider: () => ({ kop: 'Buzzertest', tekst: 'Verder begint een nieuwe poging.' })
   };
 })();

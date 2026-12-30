@@ -6,6 +6,7 @@ import io
 import json
 import math
 import pathlib
+import re
 import struct
 import sys
 import time
@@ -643,6 +644,12 @@ def team(pw, b):
              "Welke bijnaam verdient Speler 1? | De Machine = De Koning van het Feest | gelijk 8 | Adtje voor Speler 1!"]
     h = oud(b, {"lijsten": {"team": "\n".join(lijst)}}, 6)
     L, A, B = (telefoon(pw, b, h, i) for i in (None, 0, 5))
+    # Speler 1 t/m 8 krijgen een poppetje
+    h.evaluate("""async()=>{for(let i=0;i<8;i++){const c=document.createElement('canvas');c.width=c.height=200;const x=c.getContext('2d');x.fillStyle=`hsl(${i*45} 70% 50%)`;x.beginPath();x.arc(100,100,90,0,7);x.fill();
+      const id='pop'+i;await SPEL.media.zet(id,c.toDataURL());SPEL.inhoud.spelers[i].foto=id}SPEL.bewaarInhoud();SPEL.teken()}""")
+    ok("spelers herkennen: naam, voornaam en bezits-s", h.evaluate("""()=>{const oud=SPEL.inhoud.spelers;SPEL.inhoud.spelers=['Jan Jansen','Tim de Boer','Tim Smit','Piet'].map((naam,i)=>({id:'q'+i,naam}));
+      const n=l=>l.map(s=>s.naam).join('+'),r=[SPEL.spelerUit('jan jansen')?.naam,SPEL.spelerUit('Tim'),SPEL.spelerUit('Piet Paulusma')?.naam,SPEL.spelerUit('De Motor'),n(SPEL.spelersIn('Wat is Jans zwakke plek?')),n(SPEL.spelersIn('Wat kiest Tim Smit?')),n(SPEL.spelersIn('Wat kiest Tim?')),n(SPEL.spelersIn('Adtje voor Piet!'))];
+      SPEL.inhoud.spelers=oud;return JSON.stringify(r)}""") == '["Jan Jansen",null,"Piet",null,"Jan Jansen","Tim Smit","","Piet"]')
     h.keyboard.press("4")
     past(h, "intro")
     h.keyboard.press(" ")
@@ -652,6 +659,9 @@ def team(pw, b):
     A.click(".rk-t-knop:has-text('Speler 1')")
     A.wait_for_selector("text=Jullie antwoord: Speler 1.")
     ok("vijf antwoorden op tv en telefoon", h.locator(".rk-vopties li").count() == 5 and A.locator(".rk-t-knoppen button").count() == 5)
+    A.wait_for_function("document.querySelectorAll('.rk-t-metgezicht img').length===5")
+    ok("gezichten bij de antwoorden, op tv en telefoon", h.locator(".rk-vopties img").count() == 5 and h.locator(".rk-vteams .rk-gezicht").count() == 2)
+    foto(b, "tel-team-gezicht", A)
     past(h, "vijf antwoorden")
     foto(b, "team-vijf", h)
     for _ in range(3):
@@ -661,7 +671,7 @@ def team(pw, b):
     # drie kiezen
     h.keyboard.press(" ")
     for n in (6, 7):
-        A.click(f".rk-t-knop:text-matches('Speler {n}$')")
+        A.locator(".rk-t-knop").filter(has_text=re.compile(rf"Speler {n}$")).click()
     A.wait_for_selector("text=Nog 1 kiezen.")
     h.wait_for_selector("text=2 van 3 gekozen")
     A.click(".rk-t-knop:has-text('Speler 9')")
@@ -673,7 +683,7 @@ def team(pw, b):
     A.wait_for_selector("text=Jullie antwoord: Speler 6, Speler 7, Speler 8.")
     foto(b, "tel-team-drie", A)
     for n in (6, 7):
-        B.click(f".rk-t-knop:text-matches('Speler {n}$')")
+        B.locator(".rk-t-knop").filter(has_text=re.compile(rf"Speler {n}$")).click()
     B.wait_for_selector("text=Nog 1 kiezen.")
     past(h, "drie kiezen")
     foto(b, "team-drie", h)
@@ -705,6 +715,8 @@ def team(pw, b):
     h.keyboard.press(" ")
     A.click(".rk-t-knop:has-text('De Machine')")
     A.wait_for_selector("text=Jullie antwoord: De Machine.")
+    ok("gezicht bij een vraag over een speler", h.locator(".rk-vtitel img").count() == 1)
+    foto(b, "team-gezicht", h)
     past(h, "twee antwoorden")
     h.keyboard.press(" ")
     L.click("text=Tel de stemmen")

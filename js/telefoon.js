@@ -79,14 +79,14 @@
   /* ---------- Tekenen ---------- */
   function blok(b) {
     if (b.b === 'knoppen') return `<div class="rk-t-knoppen ${b.raster ? 'rk-t-raster' : ''}">` + b.knoppen.map(k =>
-      `<button class="rk-t-knop ${k.stijl ? 'rk-t-' + esc(k.stijl) : ''}" data-act="stuur" data-a="${esc(k.act)}" data-w="${esc(k.w)}" ${k.uit ? 'disabled' : ''}>${esc(k.label)}</button>`).join('') + '</div>';
+      `<button class="rk-t-knop ${k.stijl ? 'rk-t-' + esc(k.stijl) : ''}" data-act="stuur" data-a="${esc(k.act)}" data-w="${esc(k.w)}" ${k.uit ? 'disabled' : ''}>${k.sp ? `<span class="rk-t-metgezicht">${S.avatar(k.sp)}<span>${esc(k.label)}</span></span>` : esc(k.label)}</button>`).join('') + '</div>';
     if (b.b === 'teller') return b.rijen.map(r =>
       `<div class="rk-t-teller" style="--kleur:${S.kleurOk(r.kleur)}"><b>${esc(r.label)}</b><small>${esc(r.uitleg)}</small>
         <div><button data-act="stuur" data-a="${esc(b.act)}" data-w="${esc(r.id)}|-1" ${r.min ? '' : 'disabled'} aria-label="Eén minder">−</button><output>${esc(r.n)}</output>
         <button data-act="stuur" data-a="${esc(b.act)}" data-w="${esc(r.id)}|1" ${r.plus ? '' : 'disabled'} aria-label="Eén meer">+</button></div></div>`).join('');
     if (b.b === 'invoer') return `<form class="rk-t-form" data-a="${esc(b.act)}"><input data-k="${esc(b.sleutel)}" name="w" ${b.getal ? 'inputmode="numeric" pattern="[0-9]*"' : ''} maxlength="120" autocomplete="off" placeholder="${esc(b.plek)}" aria-label="${esc(b.plek)}"><button class="rk-t-knop rk-t-hoofd">${esc(b.label || 'Versturen')}</button></form>`;
     if (b.b === 'buzzer') return `<button class="rk-t-buzzer" data-act="buzz" ${b.aan ? '' : 'disabled'}>${b.aan ? 'DRUK!' : 'Gedrukt!'}</button>`;
-    if (b.b === 'mensen') return `<div class="rk-t-mensen">${b.mensen.map(s => `<span>${S.avatar(s)}<small>${esc(s.naam)}</small></span>`).join('')}</div>`;
+    if (b.b === 'mensen') return `<div class="rk-t-mensen ${b.groot ? 'rk-t-eengroot' : ''}">${b.mensen.map(s => `<span>${S.avatar(s)}<small>${esc(s.naam)}</small></span>`).join('')}</div>`;
     if (b.b === 'stand') return `<ol class="rk-t-stand">${b.teams.map(t => `<li style="--kleur:${S.kleurOk(t.kleur)}"><b>${esc(t.naam)}</b><span>${esc(t.m)} m</span></li>`).join('')}</ol>`;
     if (b.b === 'geheim') return `<div class="rk-t-geheim"><small>Alleen jij ziet dit</small>${esc(b.tekst)}</div>`;
     return '';
@@ -109,7 +109,7 @@
     const drink = ik && !beeld.familie && !s.drinkvraag ? `<button class="rk-t-link" data-act="drink" data-w="${ik.drinkt ? 0 : 1}">${ik.drinkt ? 'Je drinkt mee. Stoppen met drinken?' : 'Je drinkt niet mee. Toch meedoen?'}</button>` : '';
     const vraag = s.drinkvraag ? `<div class="rk-t-knoppen"><button class="rk-t-knop rk-t-hoofd" data-act="drink" data-w="1">Ja, ik drink mee</button><button class="rk-t-knop" data-act="drink" data-w="0">Nee, ik drink niet</button></div>` : '';
     // Niets te doen? Dan je eigen voetbalplaatje, in de kleur van je team.
-    const wacht = ik && !s.drinkvraag && (s.blokken || []).every(b => b.b === 'mensen');
+    const wacht = ik && !s.drinkvraag && (s.blokken || []).every(b => b.b === 'mensen' && !b.groot);
     const kaart = wacht ? `<div class="rk-t-kaart" style="--kleur:${ik.team ? S.kleurOk(ik.team.kleur) : '#ffffff'}">${S.avatar(ik)}<b>${esc(ik.naam)}</b><span>${ik.team ? esc(ik.team.naam) : 'Wacht op de loting'}</span></div>` : '';
     return `${S.wolven('rk-t-achter')}${kop}${lijn}${test}<main>${s.kop ? `<h1>${esc(s.kop)}</h1>` : ''}${s.tekst ? `<p class="rk-t-tekst">${esc(s.tekst)}</p>` : ''}${kaart}${vraag}${(s.blokken || []).map(blok).join('')}</main>${drink}${t}`;
   }

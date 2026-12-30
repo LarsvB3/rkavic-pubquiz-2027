@@ -47,6 +47,9 @@
   S.fotos = {};
   /* Een speler als voetbalplaatje */
   S.plaatje = sp => `<span class="rk-poppetje">${S.avatar(sp)}<b>${S.esc(sp.naam)}</b></span>`;
+  /* Klein gezicht met tekst erachter, en een rijtje gezichten */
+  S.gezicht = (sp, tekst) => `<span class="rk-gezicht">${S.avatar(sp)}<span>${S.esc(sp.naam)}${tekst ? ' ' + S.esc(tekst) : ''}</span></span>`;
+  S.gezichten = l => `<div class="rk-minirij">${l.slice(0, 8).map(s => S.avatar(s)).join('')}</div>`;
   S.avatar = (sp, klas) => {
     if (!sp) return '';
     const f = sp.foto && S.fotos[sp.foto];
