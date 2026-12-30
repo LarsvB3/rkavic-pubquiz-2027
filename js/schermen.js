@@ -12,7 +12,7 @@
     { id: 'categorie', naam: 'Categorieronde', regels: ['Op de tv komt een voetbalcategorie.', 'Elk team biedt via de telefoon hoeveel antwoorden het kan geven.', 'Het hoogste bod speelt: 100 seconden op de klok.', 'Gehaald? Dan ga je vooruit. Niet gehaald? Dan ga je achteruit.'] },
     { id: 'voetbal', naam: 'Profvoetbalkennis', regels: ['Twaalf vragen over spelers, clubs en alles rond het profvoetbal.', 'Overleg met je team. Elke vraag geeft iemand anders het antwoord door via de telefoon.', 'Je hebt 30 seconden per vraag.', 'Goed is 3 meter vooruit. Fout is een slok.'] },
     { id: 'muziek', naam: 'Voetbalmuziek', regels: ['Tien vragen over muziek die bij voetbal hoort.', 'Overleg met je team. Eén telefoon per team geeft het antwoord.', 'Goed is 3 meter vooruit. Fout is een slok.', 'Meezingen mag, maar geeft geen punten.'] },
-    { id: 'team', naam: 'Ken je team', regels: ['Vragen over ons eigen team.', 'Overleg met je team. Eén telefoon per team geeft het antwoord.', 'Goed is 3 meter vooruit. Fout is een slok.'] },
+    { id: 'team', naam: 'Ken je team', regels: ['Het team heeft een enquête ingevuld. Raad welk antwoord het vaakst is gegeven.', 'Overleg met je team. Eén telefoon per team geeft het antwoord.', 'Soms moet je er meer kiezen. Dan tellen ze alleen als ze allemaal goed zijn.', 'Goed is 3 meter vooruit. Fout is een slok.'] },
     { id: 'finale', naam: 'Snelheidsfinale', regels: ['Elk team stuurt twee spelers naar voren.', 'Elke ronde duurt 100 seconden. Wie het eerst drukt, mag antwoorden.', 'Goed is een punt erbij. Fout is een punt eraf en een slok.', 'Na ronde 1 vallen er twee af, daarna steeds één.', 'Wie overblijft, pakt alle 25 meter voor het team.'] }
   ];
   S.spelen = {};

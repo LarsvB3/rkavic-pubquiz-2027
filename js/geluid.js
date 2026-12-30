@@ -59,6 +59,7 @@
     goed: [523, 523, 523, 698, 880, 784, 698, 784, 880, 698, 1047],
     pech: [392, 370, 349, 330, 311, 294, 277, 262],
     uitleg: [392, 494, 587, 494, 440, 523, 659, 523],
+    gelijk: [392, 392, 523, 523, 659, 659, 784, 659, 784, 880, 784, 1047],
     vraag: [523, 659, 784, 659, 523, 659, 784, 1047, 784, 659, 523]   // alleen in de testmodus
   };
   const M = S.muziek = { bezig: null };
@@ -132,7 +133,7 @@
   };
 
   /* ---------- Momentschermen ----------
-     await S.moment({soort:'goed'|'pech', titel, tekst, namen, kleur}) */
+     await S.moment({soort:'goed'|'pech'|'gelijk', titel, tekst, namen, kleur}) */
   const rij = [];
   let nu = null;
   S.moment = o => new Promise(ok => { rij.push({ o, ok }); if (!nu) volgende(); });
@@ -141,11 +142,11 @@
     nu = rij.shift() || null;
     if (!nu) return;
     const dit = nu, o = dit.o, d = document.getElementById('rk-moment');
-    d.className = 'rk-moment rk-aan rk-' + (o.soort === 'pech' ? 'pech' : 'goed');
+    d.className = 'rk-moment rk-aan rk-' + (o.soort === 'pech' ? 'pech' : o.soort === 'gelijk' ? 'goed rk-gelijk' : 'goed');
     d.style.setProperty('--kleur', S.kleurOk(o.kleur || '#ffffff'));
-    d.innerHTML = `${o.soort === 'pech' ? S.wolven('rk-pechwolf') : S.confetti(50, o.kleur)}<div><h1>${S.esc(o.titel)}</h1><p>${S.esc(o.tekst)}</p><div class="rk-moment-namen">${(o.namen || []).slice(0, 12).map(s => S.plaatje(s)).join('')}</div><button class="rk-knop" data-act="momentDicht">Verder <kbd>spatie</kbd></button></div>`;
+    d.innerHTML = `${o.soort === 'pech' ? S.wolven('rk-pechwolf') : S.confetti(50, o.kleur)}<div>${o.soort === 'gelijk' ? S.adtglas() : ''}<h1>${S.esc(o.titel)}</h1><p>${S.esc(o.tekst)}</p><div class="rk-moment-namen">${(o.namen || []).slice(0, 12).map(s => S.plaatje(s)).join('')}</div><button class="rk-knop" data-act="momentDicht">Verder <kbd>spatie</kbd></button></div>`;
     const t0 = Date.now();
-    M.speel(o.soort === 'pech' ? 'pech' : 'goed').then(duur => {
+    M.speel(['pech', 'gelijk'].includes(o.soort) ? o.soort : 'goed').then(duur => {
       if (nu !== dit) return;
       dit.klok = setTimeout(S.moment.sluit, Math.max(6000 - (Date.now() - t0), Math.min(duur || 0, 90) * 1000));
     });

@@ -4,8 +4,8 @@
   const S = window.SPEL, esc = S.esc;
   const TABS = [['spelers', 'Spelers'], ['teams', 'Teams'], ['categorie', '1 Categorie'], ['voetbal', '2 Voetbal'], ['muziek', '3 Muziek'], ['team', '4 Ken je team'], ['finale', '5 Finale'], ['geluid', 'Geluid'], ['spel', 'Instellingen'], ['backup', 'Back-up']];
   const STIJL = { karate: 'Karatetrap', beuk: 'Schouderduw', kopstoot: 'Kopstoot' };
-  const SOORT = { goed: ['Overwinning', 'Speelt als een team een ronde of de quiz wint.'], pech: ['Pech', 'Speelt als een team laatste is geworden.'], uitleg: ['Uitleg aan het begin', 'Speelt door zolang de uitleg op het scherm staat.'] };
-  const HULP = { categorie: 'Categorie | antwoord; antwoord; antwoord', voetbal: 'Vraag | goed antwoord | fout | fout | fout', team: 'Vraag | goed antwoord', finale: 'Vraag | antwoord | niveau' };
+  const SOORT = { goed: ['Overwinning', 'Speelt als een team een ronde of de quiz wint.'], pech: ['Pech', 'Speelt als een team laatste is geworden.'], uitleg: ['Uitleg aan het begin', 'Speelt door zolang de uitleg op het scherm staat.'], gelijk: ['Gelijkspel', 'Speelt in ronde 4 bij een vraag die gelijk eindigt, samen met het adtje.'] };
+  const HULP = { categorie: 'Categorie | antwoord; antwoord; antwoord', voetbal: 'Vraag | goed antwoord | fout | fout | fout', team: 'Vraag | goed antwoord | fout | fout | fout', finale: 'Vraag | antwoord | niveau' };
   let openLijst = null;
 
   const tab = () => S.args().tab || 'spelers';
@@ -15,7 +15,7 @@
 
   const TIP = {
     voetbal: 'Het goede antwoord staat vooraan; het spel husselt ze zelf. Vul je alleen het goede antwoord in, dan typen de teams zelf een antwoord. Zet andere goede schrijfwijzen erachter met een puntkomma.',
-    team: 'Is het goede antwoord de naam van een speler, precies zoals bij Spelers? Dan kiest het spel er drie andere spelers bij. Je kunt ook zelf foute antwoorden invullen: Vraag | goed | fout | fout | fout. Met alleen een goed antwoord typen de teams het zelf. Het spel stelt acht vragen.',
+    team: 'Is het goede antwoord de naam van een speler, precies zoals bij Spelers? Dan kiest het spel er drie andere spelers bij. Je kunt ook zelf foute antwoorden invullen, tot acht antwoorden samen. Moeten de teams er meer kiezen? Zet dan een puntkomma tussen de goede antwoorden: Vraag | goed; goed | fout | fout. Een gelijkspel schrijf je zo: Vraag | antwoord A = antwoord B | gelijk 8 | tekst op het grote scherm. Met alleen een goed antwoord typen de teams het zelf. Het spel stelt tien vragen.',
     finale: 'Niveau 1 is makkelijk, 2 gemiddeld en 3 moeilijk. De finale begint makkelijk en wordt steeds moeilijker.'
   };
   const controle = l => {
@@ -165,7 +165,7 @@
       nieuweGroep: async () => {
         if (!await S.vraag('Poppetjes en muziek weghalen?', 'Alle poppetjes, figuren en muziek van deze variant verdwijnen. De muziek bij de vragen van ronde 3 blijft staan. Maak eerst een back-up als je ze wilt bewaren.', 'Weghalen')) return;
         const weg = S.fotoSleutels(S.inhoud).concat(S.muziekSleutels(S.inhoud));
-        S.inhoud.spelers.forEach(s => { s.foto = null; }); S.inhoud.teams.forEach(t => { t.figuur = null; }); S.inhoud.muziek = { goed: [], pech: [], uitleg: [] };
+        S.inhoud.spelers.forEach(s => { s.foto = null; }); S.inhoud.teams.forEach(t => { t.figuur = null; }); S.inhoud.muziek = { goed: [], pech: [], uitleg: [], gelijk: [] };
         S.bewaarInhoud(); for (const id of weg) await S.media.weg(id); S.teken(); S.melding('Klaar voor een nieuwe groep.');
       }
     }

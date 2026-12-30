@@ -53,6 +53,6 @@ def toon(naam, p):
 
 if __name__ == "__main__":
     random.seed(1)
-    basis = dict(cat_n=6, cat_goed=8, cat_fout=4, voet_n=12, voet=3, muz_n=10, muz=3, team_n=8, team=3)
+    basis = dict(cat_n=6, cat_goed=8, cat_fout=4, voet_n=12, voet=3, muz_n=10, muz=3, team_n=9, team=3)
     for m in (20, 25, 30):
         toon(f"Finale {m} m", {**basis, "fin": m})

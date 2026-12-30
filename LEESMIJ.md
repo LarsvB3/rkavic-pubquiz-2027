@@ -71,7 +71,12 @@ Er staan 60 vragen klaar, waarvan 12 open vragen. Een eigen meerkeuzevraag schri
 
 De muziek staat alleen in de browser van jouw laptop. Neem haar mee naar een andere laptop met een back-up.
 
-**Ronde 4: ken je team.** Acht vragen, gespeeld als ronde 2, maar met één vaste telefoon per team. Schrijf in **Voorbereiden > 4 Ken je team** per regel `Vraag | goed antwoord`. Is het antwoord de naam van een speler, dan kiest het spel er drie andere spelers bij. Zelf foute antwoorden geven kan ook: `Vraag | goed | fout | fout | fout`.
+**Ronde 4: ken je team.** Tien vragen, gespeeld als ronde 2, maar met één vaste telefoon per team. Onder elke vraag staat: "Welk antwoord heeft het team gegeven, denken jullie?" Schrijf ze in **Voorbereiden > 4 Ken je team**, één per regel:
+
+- Gewone vraag: `Vraag | goed | fout | fout | fout`, tot acht antwoorden samen.
+- Meer goede antwoorden: `Vraag | goed; goed | fout | fout`. Alleen goed als ze allemaal kloppen.
+- Gelijkspel: `Vraag | antwoord A = antwoord B | gelijk 8 | Adtje voor Jan!`. De stemmen lopen op tot 8-8, daarna komt het grote scherm met de muziek van **Geluid > Gelijkspel**. Niemand krijgt meters of een slok.
+- Alleen `Vraag | naam van een speler`: het spel kiest er drie andere spelers bij.
 
 **Ronde 5: snelheidsfinale.** Elk team stuurt twee spelers naar voren. Zij hebben elk hun eigen telefoon nodig.
 1. Elk team kiest de spelers op de telefoon. Jij kunt ze ook op de tv aanklikken.
@@ -91,7 +96,7 @@ Werkt een telefoon niet, klik dan op het vak van de speler of druk op `1` t/m `6
 - Het eerste teamlid met een verbonden telefoon deelt uit. Op de laptop kan het ook.
 - Met **family friendly** worden adtjes opdrachten en slokken kniebuigingen, en telt iedereen mee.
 
-**Muziek.** *Overwinning* speelt bij de winnaar van een ronde en van de quiz. *Pech* speelt als een team laatste is. *Uitleg* speelt door zolang de uitleg open staat. Meerdere nummers spelen om de beurt.
+**Muziek.** *Overwinning* speelt bij de winnaar van een ronde en van de quiz. *Pech* speelt als een team laatste is. *Uitleg* speelt door zolang de uitleg open staat. *Gelijkspel* speelt in ronde 4 bij een vraag die gelijk eindigt. Meerdere nummers spelen om de beurt.
 
 **Telefoons.** De knop **Telefoons** toont wie verbonden is. Zit een naam vast, kies dan **Loskoppelen**: de ronde loopt gewoon door.
 
@@ -118,7 +123,7 @@ Namen, foto's, muziek en vragen die je zelf invult staan alleen in jouw browser 
 - Draai de testreeks `opslag` los van de andere; onder drukte start het geluid te laat en lijkt de muziektest te mislukken.
 - Een nieuw spel is een module in `SPEL.spelen[id]`; zie `js/schermen.js`.
 - Verander je voorbeeldinhoud, schrijf dan een migratie; de regels staan in `js/opslag.js`.
-- Testen: `pip install aiohttp playwright`, start `python hulp/testserver.py` en draai `python hulp/test.py telefoons`, `categorie`, `voetbal`, `muziek`, `finale`, `dertig` en `opslag`. Chrome moet geïnstalleerd zijn.
+- Testen: `pip install aiohttp playwright`, start `python hulp/testserver.py` en draai `python hulp/test.py telefoons`, `categorie`, `voetbal`, `muziek`, `team`, `finale`, `dertig` en `opslag`. Chrome moet geïnstalleerd zijn.
 - Puntenverdeling narekenen: `python hulp/simulatie.py`.
 
 ### Voorstel voor de punten
@@ -128,7 +133,7 @@ Namen, foto's, muziek en vragen die je zelf invult staan alleen in jouw browser 
 | Categorie, 6 beurten | gehaald +8, niet gehaald −4 |
 | Voetbalkennis, 12 vragen | goed +3 |
 | Muziek, 10 vragen | goed +3 |
-| Ken je team, 8 vragen | goed +3 |
+| Ken je team, 10 vragen (waarvan 1 gelijkspel zonder punten) | goed +3 |
 | Finale | de laatste speler wint +25 voor zijn team |
 
-In 20.000 nagespeelde avonden staat de koploper voor de finale gemiddeld op 68 meter. In 31% van de avonden wisselt de winnaar nog tijdens de finale. De winnaar eindigt gemiddeld op 87 meter en haalt in 22% van de avonden de 100.
+In 20.000 nagespeelde avonden staat de koploper voor de finale gemiddeld op 73 meter. In 45% van de avonden wisselt de winnaar nog tijdens de finale. De winnaar eindigt gemiddeld op 91 meter en haalt in 28% van de avonden de 100.

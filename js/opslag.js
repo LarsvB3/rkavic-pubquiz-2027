@@ -5,7 +5,7 @@
 
   S.VERSIE = 6;
   S.LIJSTEN = ['categorie', 'voetbal', 'muziek', 'team', 'finale'];
-  S.MUZIEK = ['goed', 'pech', 'uitleg'];
+  S.MUZIEK = ['goed', 'pech', 'uitleg', 'gelijk'];
 
   const TEAMS = () => [
     { id: 'ibra', naam: 'Team Ibrahimovic', pion: 'Ibrahimovic', kleur: '#ffdd33', stijl: 'karate', figuur: null },
@@ -21,7 +21,7 @@
     instellingen: { familie: false, pin: String(Math.floor(1000 + Math.random() * 9000)) },
     lijsten: Object.fromEntries(S.LIJSTEN.map(l => [l, (S.VOORBEELD[l] || []).join('\n')])),
     gespeeld: {},
-    muziek: { goed: [], pech: [], uitleg: [] },
+    muziek: { goed: [], pech: [], uitleg: [], gelijk: [] },
     muziekvragen: []   // ronde 3: vraag met eigen audio
   });
 

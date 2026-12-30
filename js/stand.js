@@ -97,10 +97,22 @@
   S.bediener = tid => S.leden(tid).find(s => S.net.spelerVerbonden(s.id)) || null;
 
   /* ---------- Lijsten ---------- */
-  /* "Vraag | goed | fout | fout | fout" of "Vraag | antwoord; andere schrijfwijze" (open vraag). */
+  /* "Vraag | goed | fout | fout | fout" of "Vraag | antwoord; andere schrijfwijze" (open vraag).
+     Meer goede antwoorden: "Vraag | goed; goed | fout | fout". Hoogstens acht antwoorden om uit te kiezen.
+     Gelijkspel: "Vraag | A = B | gelijk 8 | tekst op het grote scherm". */
   S.leesVraag = r => {
     const [vraag, ...a] = String(r).split('|').map(x => x.trim());
-    if (!vraag || !a.length || a.length > 4 || a.some(x => !x) || new Set(a.map(x => x.toLowerCase())).size !== a.length) return null;
+    if (!vraag || !a.length || a.some(x => !x)) return null;
+    const gelijk = /^gelijk(?:spel)?\s+(\d{1,2})$/i.exec(a[1] || '');
+    if (gelijk) {
+      const twee = a[0].split(' = ').map(x => x.trim());
+      if (twee.length !== 2 || !twee[0] || !twee[1] || twee[0].toLowerCase() === twee[1].toLowerCase() || !+gelijk[1] || a.length > 3) return null;
+      return { vraag, goed: `Gelijkspel: ${twee.join(' en ')}`, fout: [], gelijk: { opties: twee, n: +gelijk[1], tekst: a[2] || '' } };
+    }
+    const goede = a.length > 1 ? a[0].split(';').map(x => x.trim()).filter(Boolean) : [];
+    const alles = (goede.length ? goede : [a[0]]).concat(a.slice(1));
+    if (alles.length > 8 || new Set(alles.map(x => x.toLowerCase())).size !== alles.length) return null;
+    if (goede.length > 1) return { vraag, goed: `${goede.slice(0, -1).join(', ')} en ${goede[goede.length - 1]}`, goede, fout: a.slice(1) };
     return a.length > 1 ? { vraag, goed: a[0], fout: a.slice(1) } : { vraag, goed: a[0].split(';')[0].trim(), ook: a[0].split(';').map(x => x.trim()).filter(Boolean), fout: [] };
   };
   S.regels = naam => S.inhoud.lijsten[naam].split('\n').map(r => r.trim()).filter(Boolean);
@@ -138,5 +150,5 @@
     const fout = m.open ? [] : [...new Set(m.fout.map(x => x.trim()).filter(x => x && x.toLowerCase() !== goed[0].toLowerCase()))];
     return { vraag: m.vraag.trim(), goed: goed[0], ook: goed, fout, audio: m.audio };
   };
-  S.MINIMUM = { categorie: 10, voetbal: 40, muziek: 10, team: 8, finale: 200 };
+  S.MINIMUM = { categorie: 10, voetbal: 40, muziek: 10, team: 10, finale: 200 };
 })();

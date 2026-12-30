@@ -1,6 +1,6 @@
 """Tests met Playwright. Start eerst hulp/testserver.py.
 
-Gebruik: python hulp/test.py telefoons|categorie|voetbal|muziek|finale|dertig|opslag [map voor schermafbeeldingen]
+Gebruik: python hulp/test.py telefoons|categorie|voetbal|muziek|team|finale|dertig|opslag [map voor schermafbeeldingen]
 """
 import io
 import json
@@ -348,7 +348,7 @@ def voetbal(pw, b):
     ok("migratie: eigen vragen eerst, 60 erachter, categorie blijft", r[0].startswith("Eigen <b>") and len(r) == 62 and h.evaluate("!!localStorage['rkpq27.oud.v.v3']&&SPEL.regels('categorie').length===1"), len(r))
     v = h.evaluate("SPEL.VOORBEELD.voetbal.map(SPEL.leesVraag)")
     ok("alle vragen kloppen van vorm, geen dubbele", all(x and len(x["fout"]) in (0, 3) for x in v) and len({x["vraag"] for x in v}) == 60)
-    ok("foute regels worden herkend", h.evaluate("['x','x |','x | a | a','x | a | | b','x|a|b|c|d|e'].every(z=>!SPEL.goedeRegel('voetbal',z))"))
+    ok("foute regels worden herkend", h.evaluate("['x','x |','x | a | a','x | a | | b','x|a|b|c|d|e|f|g|h|i','x|a = b|gelijk 0','x|a;a|b'].every(z=>!SPEL.goedeRegel('voetbal',z))"))
     url, pin = h.evaluate("[SPEL.net.adres(),SPEL.inhoud.instellingen.pin]")
     ip = {k: v for k, v in pw.devices["iPhone 13"].items() if k != "default_browser_type"}
     tel = []
@@ -633,6 +633,114 @@ def muziek(pw, b):
     # testmodus werkt ook zonder eigen inhoud
     h.evaluate("SPEL.ga('start')")
     ok("geen dubbele bestanden zoek", h.evaluate("async()=>{for(const m of SPEL.inhoud.muziekvragen)if(m.audio&&!await SPEL.media.pak(m.audio.id))return false;return true}"))
+
+
+def team(pw, b):
+    """Ronde 4: meer antwoorden kiezen, veel opties en een gelijkspel."""
+    lijst = ["Wie is de snelste? | Speler 1 | Speler 2 | Speler 3 | Speler 4 | Speler 5",
+             "Welke 3 spelers lopen na negentig minuten nog alsof de wedstrijd net begint? | Speler 6; Speler 7; Speler 8 | Speler 9 | Speler 10 | Speler 11",
+             "Welke 2 spelers geven aanwijzingen aan iedereen, behalve misschien aan zichzelf? | Speler 1; Speler 2 | Speler 3 | Speler 4 | Speler 5 | Speler 6 | Speler 7 | Speler 8",
+             "Welke bijnaam verdient Speler 1? | De Machine = De Koning van het Feest | gelijk 8 | Adtje voor Speler 1!"]
+    h = oud(b, {"lijsten": {"team": "\n".join(lijst)}}, 6)
+    L, A, B = (telefoon(pw, b, h, i) for i in (None, 0, 5))
+    h.keyboard.press("4")
+    past(h, "intro")
+    h.keyboard.press(" ")
+    h.wait_for_selector(".rk-v-lees")
+    ok("elke vraag vraagt naar het antwoord van het team", "heeft het team gegeven" in h.inner_text(".rk-vonder"))
+    h.keyboard.press(" ")
+    A.click(".rk-t-knop:has-text('Speler 1')")
+    A.wait_for_selector("text=Jullie antwoord: Speler 1.")
+    ok("vijf antwoorden op tv en telefoon", h.locator(".rk-vopties li").count() == 5 and A.locator(".rk-t-knoppen button").count() == 5)
+    past(h, "vijf antwoorden")
+    foto(b, "team-vijf", h)
+    for _ in range(3):
+        h.keyboard.press(" ")
+    h.wait_for_function("SPEL.stand.ronde.data.nr===1")
+    ok("goed is 3 meter", h.evaluate("SPEL.totaal('ibra')===3&&SPEL.totaal('stam')===0"))
+    # drie kiezen
+    h.keyboard.press(" ")
+    for n in (6, 7):
+        A.click(f".rk-t-knop:text-matches('Speler {n}$')")
+    A.wait_for_selector("text=Nog 1 kiezen.")
+    h.wait_for_selector("text=2 van 3 gekozen")
+    A.click(".rk-t-knop:has-text('Speler 9')")
+    A.wait_for_selector("text=Jullie antwoord: Speler 6, Speler 7, Speler 9.")
+    ok("vol: de andere knoppen gaan uit", A.locator(".rk-t-knoppen button:disabled").count() == 3)
+    A.click(".rk-t-knop:has-text('Speler 9')")
+    A.wait_for_selector("text=Nog 1 kiezen.")
+    A.click(".rk-t-knop:has-text('Speler 8')")
+    A.wait_for_selector("text=Jullie antwoord: Speler 6, Speler 7, Speler 8.")
+    foto(b, "tel-team-drie", A)
+    for n in (6, 7):
+        B.click(f".rk-t-knop:text-matches('Speler {n}$')")
+    B.wait_for_selector("text=Nog 1 kiezen.")
+    past(h, "drie kiezen")
+    foto(b, "team-drie", h)
+    h.keyboard.press(" ")
+    B.wait_for_selector("text=Dat zijn er te weinig.")
+    h.keyboard.press(" ")
+    h.wait_for_selector(".rk-v-antwoord")
+    ok("alleen goed als alle drie kloppen", h.evaluate("SPEL.totaal('ibra')===6&&SPEL.totaal('stam')===0&&SPEL.stand.slokken.stam===2") and h.locator(".rk-vopties .rk-raak").count() == 3)
+    h.wait_for_timeout(500)
+    past(h, "antwoord met drie namen")
+    foto(b, "team-drie-antwoord", h)
+    # acht opties, op de laptop gekozen voor een team zonder telefoon
+    h.keyboard.press(" ")
+    h.keyboard.press(" ")
+    for naam in ("Speler 2", "Speler 1"):
+        i = h.evaluate(f"SPEL.stand.ronde.data.opties.indexOf('{naam}')")
+        h.click(f"[data-act=vKies][data-w='mate|{i}']")
+    past(h, "acht antwoorden")
+    foto(b, "team-acht", h)
+    h.keyboard.press(" ")
+    h.keyboard.press(" ")
+    ok("volgorde maakt niet uit, ook op de laptop", h.evaluate("SPEL.totaal('mate')") == 3)
+    # gelijkspel
+    h.keyboard.press(" ")
+    h.wait_for_function("SPEL.stand.ronde.data.nr===3")
+    L.wait_for_selector("text=Gelijkspel: De Machine en De Koning van het Feest")
+    stand = "JSON.stringify([SPEL.stand.boek.length,SPEL.stand.slokken])"
+    voor = h.evaluate(stand)
+    h.keyboard.press(" ")
+    A.click(".rk-t-knop:has-text('De Machine')")
+    A.wait_for_selector("text=Jullie antwoord: De Machine.")
+    past(h, "twee antwoorden")
+    h.keyboard.press(" ")
+    L.click("text=Tel de stemmen")
+    h.wait_for_function("SPEL.stand.ronde.data.tel>=5")
+    A.wait_for_selector("text=Kijk naar de tv!")
+    past(h, "stemmen tellen")
+    foto(b, "team-telling", h)
+    h.reload()
+    h.wait_for_function("window.SPEL&&SPEL.moment.bezig()", timeout=20000)
+    ok("telling gaat na vernieuwen door tot 8-8", h.locator(".rk-vtelling output").all_inner_texts() == ["8", "8"])
+    h.wait_for_function("SPEL.muziek.bezig==='gelijk'")
+    ok("groot scherm met de juiste speler", "Adtje voor Speler 1!" in h.inner_text("#rk-moment") and h.locator(".rk-moment-namen > *").count() == 1 and h.locator(".rk-bierglas").count() == 1)
+    h.wait_for_timeout(1500)
+    past(h, "gelijkspel")
+    foto(b, "team-gelijk", h)
+    h.keyboard.press(" ")
+    h.wait_for_function("!SPEL.moment.bezig()")
+    ok("gelijkspel: geen meters en geen slokken", h.evaluate(stand) == voor)
+    past(h, "na het gelijkspel")
+    foto(b, "team-na-gelijk", h)
+    A.wait_for_selector("text=Niemand krijgt meters", timeout=40000)
+    h.set_viewport_size({"width": 1366, "height": 768})
+    past(h, "gelijkspel op een kleine laptop")
+    h.keyboard.press(" ")
+    h.wait_for_function("SPEL.stand.ronde.fase==='uitslag'")
+    ok("daarna de uitslag", True)
+    # eigen muziek
+    h.wait_for_function("SPEL.moment.bezig()")
+    h.keyboard.press(" ")
+    h.wait_for_function("!SPEL.moment.bezig()")
+    h.evaluate("SPEL.ga('start')")
+    h.keyboard.press("v")
+    h.click("[data-act=tab][data-w=geluid]")
+    h.locator("input[data-change=mOp][data-w=gelijk]").set_input_files({"name": "adt.wav", "mimeType": "audio/wav", "buffer": wav(3)})
+    h.wait_for_function("SPEL.inhoud.muziek.gelijk.length===1")
+    ok("eigen muziek bij gelijkspel, ook in de back-up", h.evaluate("SPEL.muziekSleutels(SPEL.inhoud).length") == 1)
 
 
 def finale(pw, b):

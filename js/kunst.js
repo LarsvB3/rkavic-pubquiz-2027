@@ -77,6 +77,11 @@
     <g class="rk-alleenposter" fill="${Z}"><path d="M1229.500-20h9.500v130h-9.500z"/><path fill-rule="evenodd" transform="translate(966 100) scale(7.080)" d="${WOLVEN}"/><path d="M930 838q300-40 610 2z"/></g></svg>`;
 
   /* ---------- Confetti ---------- */
+  /* Een glas dat kantelt en leegloopt: het adtje na een gelijkspel. */
+  S.adtglas = () => `<svg class="rk-bierglas" viewBox="0 0 200 200" aria-hidden="true"><defs><clipPath id="rk-bierglasvorm"><path d="M58 30h84l-11 140H69z"/></clipPath></defs>
+    <g class="rk-bierglaskantel"><g clip-path="url(#rk-bierglasvorm)"><rect x="50" y="22" width="100" height="156" fill="#fff" opacity=".55"/><g class="rk-bierglasbier"><rect x="20" y="52" width="160" height="150" fill="#ffc21a"/><rect x="20" y="36" width="160" height="22" rx="10" fill="#fff"/><circle cx="84" cy="120" r="5" fill="#fff" opacity=".8"/><circle cx="112" cy="96" r="4" fill="#fff" opacity=".8"/><circle cx="100" cy="146" r="6" fill="#fff" opacity=".8"/></g></g>
+    <path d="M58 30h84l-11 140H69z" fill="none" stroke="#17120e" stroke-width="8" stroke-linejoin="round"/></g></svg>`;
+
   S.confetti = (n, kleur) => {
     const k = [kleur || O, '#fff', O, '#ffd21f', Z];
     return `<div class="rk-confetti" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i style="left:${(Math.random() * 100).toFixed(1)}%;background:${k[i % k.length]};--d:${(Math.random() * -5).toFixed(2)}s;--t:${(3.200 + Math.random() * 2.800).toFixed(2)}s;--w:${(Math.random() * 16 - 8).toFixed(1)}vw;--r:${Math.round(Math.random() * 900 + 300)}deg"></i>`).join('')}</div>`;
