@@ -62,7 +62,7 @@ Heeft een team geen telefoon, dan klik je zelf op de letter. Bij een open vraag 
 
 Er staan 60 vragen klaar, waarvan 12 open vragen. Een eigen meerkeuzevraag schrijf je als `Vraag | goed antwoord | fout | fout | fout`; het spel husselt de antwoorden. Een open vraag schrijf je als `Vraag | antwoord; andere schrijfwijze`. Ook hier gaat een nieuw spel verder waar je gebleven was; begin na het oefenen weer bij regel 1.
 
-**Ronde 3: voetbalmuziek.** Tien vragen met je eigen muziek.
+**Ronde 3: voetbalmuziek.** Tien vragen met je eigen muziek. De tien vragen staan klaar bij **Voorbereiden**; alleen de songtekstvraag (7) moet je nog invullen. Kies per vraag zelf het muziekbestand en het beginpunt. Had je al eigen vragen, dan voeg je de klaargezette vragen toe met een knop onderaan de lijst.
 1. Ga naar **Voorbereiden > 3 Muziek** en kies **Vragen openen** en dan **Nummers toevoegen**. Je kunt tien bestanden tegelijk kiezen; per bestand komt er een vraag bij.
 2. Vul per nummer de vraag en het goede antwoord in, en kies **Meerkeuze** (met drie foute antwoorden) of **Open vraag (typen)**. Bij een open vraag kijkt het spel zelf na; daarna kun je elk antwoord met **Goedkeuren** of **Afkeuren** nog veranderen, op de laptop en op je telefoon.
 3. Met **Begin** (bijvoorbeeld `0:45`) sla je een intro over. Met **Speelduur** stopt de muziek vanzelf. **Afspelen** laat horen hoe het klinkt.

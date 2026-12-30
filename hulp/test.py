@@ -503,6 +503,32 @@ def telefoon(pw, b, h, i=None):
 
 
 def muziek(pw, b):
+    ok("muziekvragen klaargezet, niets kwijt", (h0 := host(b)).evaluate("""()=>{const a={id:'x1',naam:'Lied'},m=l=>SPEL.normaalInhoud(SPEL.migreer({versie:7,muziekvragen:l})).muziekvragen;
+      const leeg=m([]),los=m([{id:'a',vraag:'',goed:'',fout:['','',''],audio:a}]),eigen=m([{id:'b',vraag:'Eigen',goed:'x',fout:[],audio:a}]);
+      SPEL.inhoud.muziekvragen=leeg;const klaar=SPEL.muziekKlaar().length;
+      const dubbel=leeg.some(q=>new Set([q.goed,...q.fout]).size<4&&!q.open);
+      return leeg.length===10&&klaar===9&&!dubbel&&leeg.filter(q=>q.open).length===5&&los.length===11&&los[10].audio.id==='x1'&&eigen.length===1&&eigen[0].audio.id==='x1'}"""))
+    h0.evaluate("SPEL.ga('voorbereiden')")
+    h0.click("[data-act=tab][data-w=muziek]")
+    h0.click("[data-act=lijstOpen]")
+    foto(b, "muz-klaargezet", h0)
+    h0.evaluate("SPEL.ga('start');SPEL.startTest(0);SPEL.ga('start')")
+    ok("onaffe vraag doet mee in de test", h0.evaluate("SPEL.muziekKlaar().length") == 10)
+    h0.keyboard.press("l")
+    h0.keyboard.press("a")
+    h0.wait_for_timeout(200)
+    h0.evaluate("SPEL.ga('start')")
+    h0.keyboard.press("3")
+    h0.keyboard.press(" ")
+    for n in range(10):
+        h0.wait_for_function(f"SPEL.stand.ronde.data.nr==={n}&&SPEL.stand.ronde.data.stap==='lees'")
+        for stap in ("lees", "open", "dicht", "antwoord"):
+            past(h0, f"muziekvraag {n + 1} {stap}")
+            if n in (0, 5) and stap in ("open", "antwoord"):
+                h0.wait_for_timeout(250)
+                foto(b, f"mz{n + 1}-{stap}", h0)
+            h0.keyboard.press(" ")
+    h0.context.close()
     h = oud(b, {"lijsten": {"muziek": "Oude vraag | Oud antwoord\nHalve vraag", "team": "Wie is het langst? | Speler 3\nWelk nummer? | 7 | 8 | 9 | 10\nWie is te laat?"}}, 4)
     ok("migratie: oude regels worden vragen, niets kwijt", h.evaluate("SPEL.inhoud.muziekvragen.length===2&&SPEL.muziekKlaar().length===1&&SPEL.inhoud.lijsten.muziek.includes('Halve vraag')&&!!localStorage['rkpq27.oud.v.v4']&&SPEL.regels('finale').length>=300"))
     h.keyboard.press("v")

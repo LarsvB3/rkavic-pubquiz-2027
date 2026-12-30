@@ -3,7 +3,7 @@
   'use strict';
   const S = window.SPEL, V = S.VOOR;
 
-  S.VERSIE = 7;
+  S.VERSIE = 8;
   S.LIJSTEN = ['categorie', 'voetbal', 'muziek', 'team', 'finale'];
   S.MUZIEK = ['goed', 'pech', 'uitleg', 'gelijk'];
 
@@ -84,8 +84,11 @@
     // 5 > 6: finale moeilijker; de makkelijkste vragen eruit, nieuwe erachter
     5: i => { i.lijsten.finale = S.vervangVoorbeeld(i.lijsten.finale, S.VOORBEELD_WEG.finaleMakkelijk, S.VOORBEELD.finale); return i; },
     // 6 > 7: vragen die elke voetbalfan weet eruit; meer Nederlands voetbal, broers, vaders en zonen erbij
-    6: i => { i.lijsten.finale = S.vervangVoorbeeld(i.lijsten.finale, S.VOORBEELD_WEG.finaleBekend, S.VOORBEELD.finale); return i; }
+    6: i => { i.lijsten.finale = S.vervangVoorbeeld(i.lijsten.finale, S.VOORBEELD_WEG.finaleBekend, S.VOORBEELD.finale); return i; },
+    // 7 > 8: de tien muziekvragen staan klaar, maar alleen als er zelf nog geen vraag is ingevuld; losse nummers blijven erachter staan
+    7: i => { const l = i.muziekvragen || []; if (!l.some(m => m && (String(m.vraag || '').trim() || String(m.goed || '').trim()))) i.muziekvragen = S.muziekKlaargezet().concat(l); return i; }
   };
+  S.muziekKlaargezet = () => JSON.parse(JSON.stringify(S.MUZIEKVRAGEN));
 
   S.vervangVoorbeeld = (tekst, oud, nieuw) => {
     const weg = new Set(oud.map(r => r.trim()));
@@ -242,8 +245,8 @@
     S.inhoud = eigen;
     const n = Math.max(eigen.spelers.length, aantal || (eigen.spelers.length ? 0 : 15));
     for (let i = 1; eigen.spelers.length < n; i++) eigen.spelers.push({ id: 'test' + i, naam: 'Testspeler ' + i, foto: null });
-    // Een nummer zonder vraag of antwoord mag ook mee, zodat je de muziek kunt horen.
-    eigen.muziekvragen.forEach((m, i) => { if (m.audio) { m.vraag = m.vraag.trim() || `Muziekvraag ${i + 1}`; if (!m.goed.trim()) { m.goed = 'testantwoord'; m.open = true; } } });
+    // Een nummer of vraag die nog niet af is mag ook mee, zodat je de muziek kunt horen.
+    eigen.muziekvragen.forEach((m, i) => { if (m.audio || m.vraag.trim()) { m.vraag = m.vraag.trim() || `Muziekvraag ${i + 1}`; if (!m.goed.trim()) { m.goed = 'testantwoord'; m.open = true; } } });
     if (!S.muziekKlaar().length) eigen.muziekvragen = Array.from({ length: 10 }, (_, i) => ({ id: 'tm' + i, vraag: `Muziekvraag ${i + 1}`, goed: `testantwoord ${i + 1}`, fout: i % 5 === 4 ? ['', '', ''] : ['fout 1', 'fout 2', 'fout 3'], open: i % 5 === 4, audio: null }));
     if (!S.regels('team').some(r => S.goedeRegel('team', r))) eigen.lijsten.team = Array.from({ length: 10 }, (_, i) => `Testvraag ${i + 1} | testantwoord ${i + 1} | fout 1 | fout 2 | fout 3`).join('\n');
     S.stand = S.nieuweStand();

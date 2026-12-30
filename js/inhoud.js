@@ -638,4 +638,19 @@
       'Hoe heet het als de keeper geen doelpunt tegen krijgt? | De nul houden of clean sheet | 1'
     ]
   };
+
+  /* Ronde 3: de tien muziekvragen van de spelleider. De muziek zelf staat alleen op de eigen laptop. */
+  const mz = (n, vraag, goed, ...fout) => ({ id: 'mz' + n, vraag, goed, fout: [0, 1, 2].map(x => fout[x] || ''), open: !fout.length, audio: null });
+  window.SPEL.MUZIEKVRAGEN = [
+    mz(1, "Uit welk land en welke taal komt de kreet 'waka waka'?", 'Kameroen (Fang)', 'Zuid-Afrika (Zulu)', 'Portugal (Portugees)', 'Senegal (Wolof)'),
+    mz(2, 'Wie zong dit?', "K'naan; Knaan; Kanaan; Keinan"),
+    mz(3, "Uit welke taal komt 'dai dai', dat 'kom op, kom op' betekent?", 'Italiaans', 'Portugees', 'Spaans', 'Japans'),
+    mz(4, 'Hoe oud was Speed toen hij dit nummer uitbracht?', '17', '16', '18', '19'),
+    mz(5, 'In welk jaar bracht Wolter Kroes dit nummer voor het eerst uit?', '2008', '2004', '2006', '2010'),
+    mz(6, 'Welke club zingt dit lied ook vaak, naast Feyenoord en Liverpool? Eén club is genoeg.', 'Borussia Dortmund of Celtic; Borussia Dortmund; Dortmund; BVB; Celtic; Celtic Glasgow; FC Twente; Twente; SC Cambuur; Cambuur; Mainz; Mainz 05; Club Brugge; Brugge'),
+    mz(7, 'Songtekstvraag Sevn Alias: deze vraag volgt nog', ''),
+    mz(8, 'Wie componeerde deze goaltune van Bayern München?', 'Jacques Offenbach', 'Johann Strauss', 'Georges Bizet', 'Franz von Suppé'),
+    mz(9, 'Wie zingt dit nummer samen met Monique Smit?', 'Tim Douwsma; Douwsma; Tim Dousma; Tim Douwma'),
+    mz(10, 'Hoe heet dit nummer?', 'Crazy on the Dancefloor; Crazy on the dance floor; Crazy on dancefloor')
+  ];
 })();
