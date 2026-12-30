@@ -27,7 +27,7 @@
     render: () => {
       const alles = S.stand.klaar.length === S.onderdelen.length, vol = S.onderdelen.find(o => !S.stand.klaar.includes(o.id)), r = S.stand.ronde, begonnen = begon();
       const hoofd = alles ? knop('ga', 'eind', 'Naar de eindstand', 'spatie', true) : begonnen ? knop('speel', (r || vol).id, `${r ? 'Verder met' : 'Start'} ${esc(S.onderdeel((r || vol).id).naam).toLowerCase()}`, 'spatie', true) : knop('ga', 'uitleg', 'Aftrap: uitleg en teams loten', 'U', true);
-      const rest = `${begonnen ? knop('ga', 'uitleg', 'Uitleg', 'U') : ''}${knop('ga', 'loten', 'Teams', 'L')}${knop('ga', 'buzzer', 'Buzzers testen', 'B')}${knop('ga', 'voorbereiden', 'Voorbereiden', 'V')}${S.test ? knop('testUit', '', 'Testmodus stoppen', '') : knop('testAan', '15', 'Testmodus', '') + knop('testAan', '30', 'Test met 30', '')}`;
+      const rest = `${begonnen ? knop('ga', 'uitleg', 'Uitleg', 'U') : ''}${knop('ga', 'loten', 'Teams', 'L')}${knop('ga', 'buzzer', 'Buzzers testen', 'B')}${knop('ga', 'voorbereiden', 'Voorbereiden', 'V')}${S.test ? knop('testUit', '', 'Testmodus stoppen', '') : knop('testAan', '0', 'Testmodus', '') + knop('testAan', '30', 'Test met 30', '')}`;
       const w = S.inhoud.titel.split(/\s+/), titel = w.length === 3 ? w : [S.inhoud.titel];
       const kaarten = kaartjes((o, i) => { const k = S.stand.klaar.includes(o.id), n = r ? r.id === o.id : vol && vol.id === o.id; return `<button data-act="speel" data-w="${o.id}" class="${k ? 'rk-gedaan' : ''} ${n ? 'rk-nu' : ''}">${S.icoon(k ? 'klaar' : o.id)}<b>${esc(o.naam)}</b><span>${r && r.id === o.id ? 'Bezig, ga verder' : k ? 'Gespeeld' : `Ronde ${i + 1}`}</span></button>`; });
       const net = `<span id="rk-netstatus">${esc(S.net.tekst())}</span>`;

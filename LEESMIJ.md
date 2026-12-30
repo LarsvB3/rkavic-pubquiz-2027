@@ -15,7 +15,7 @@ Drie teams lopen over een voetbalveld van 100 meter: één punt is één meter.
    - **Geluid:** eigen muziek voor overwinning, pech en de uitleg, met beginpunt en speelduur.
    - **Instellingen:** titel, family friendly, jouw pincode, voortgang wissen en varianten.
    - **Back-up:** download alles in één bestand. Doe dit altijd als je klaar bent.
-3. Probeer het uit met de **Testmodus**. Daarin wordt niets bewaard. Vernieuwen van de pagina stopt de testmodus.
+3. Probeer het uit met de **Testmodus**. Je speelt dan met alles wat je tot nu toe hebt ingevuld: spelers met hun poppetjes, teams, vragen en muziek. Wat nog ontbreekt, vult de test zelf aan. Er wordt niets van bewaard, dus voor de echte avond begin je gewoon bij het begin. Vernieuwen van de pagina stopt de testmodus.
 
 ## Op de avond
 

@@ -233,18 +233,21 @@
     return S.maakVariant(naam, inhoud);
   };
 
-  /* ---------- Testmodus: alles in het geheugen, niets bewaard ---------- */
+  /* ---------- Testmodus: alles in het geheugen, niets bewaard ----------
+     Speelt met een kopie van wat nu is ingevuld: spelers met poppetjes, teams, vragen, muziek en instellingen.
+     Zonder eigen spelers of muziekvragen vult de test ze aan; met 'aantal' komen er testspelers bij tot dat aantal. */
   S.startTest = aantal => {
-    const pin = S.inhoud.instellingen.pin, eigen = S.inhoud.muziekvragen;
+    const eigen = JSON.parse(JSON.stringify(S.inhoud)), drinkt = Object.assign({}, S.stand.drinkers);
     S.test = true;
-    S.inhoud = S.nieuweInhoud();
-    S.inhoud.instellingen.pin = pin;
-    // Eigen muziekvragen mogen mee, zodat je ze kunt proberen; er wordt niets bewaard.
-    S.inhoud.muziekvragen = eigen.length ? JSON.parse(JSON.stringify(eigen)) : Array.from({ length: 10 }, (_, i) => ({ id: 'tm' + i, vraag: `Muziekvraag ${i + 1}`, goed: `testantwoord ${i + 1}`, fout: i % 5 === 4 ? ['', '', ''] : ['fout 1', 'fout 2', 'fout 3'], audio: null }));
-    S.inhoud.spelers = Array.from({ length: aantal }, (_, i) => ({ id: 'test' + (i + 1), naam: 'Testspeler ' + (i + 1), foto: null }));
-    S.inhoud.lijsten = Object.fromEntries(S.LIJSTEN.map(l => [l, Array.from({ length: 300 }, (_, i) => l === 'categorie' ? `Testcategorie ${i + 1} | ${Array.from({ length: 12 }, (_, k) => 'antwoord ' + (k + 1)).join('; ')}` : `Testvraag ${i + 1} | testantwoord ${i + 1}${l === 'voetbal' && i % 5 !== 4 ? ' | fout 1 | fout 2 | fout 3' : l === 'finale' ? ' | ' + (i % 3 + 1) : ''}`).join('\n')]));
+    S.inhoud = eigen;
+    const n = Math.max(eigen.spelers.length, aantal || (eigen.spelers.length ? 0 : 15));
+    for (let i = 1; eigen.spelers.length < n; i++) eigen.spelers.push({ id: 'test' + i, naam: 'Testspeler ' + i, foto: null });
+    // Een nummer zonder vraag of antwoord mag ook mee, zodat je de muziek kunt horen.
+    eigen.muziekvragen.forEach((m, i) => { if (m.audio) { m.vraag = m.vraag.trim() || `Muziekvraag ${i + 1}`; if (!m.goed.trim()) { m.goed = 'testantwoord'; m.open = true; } } });
+    if (!S.muziekKlaar().length) eigen.muziekvragen = Array.from({ length: 10 }, (_, i) => ({ id: 'tm' + i, vraag: `Muziekvraag ${i + 1}`, goed: `testantwoord ${i + 1}`, fout: i % 5 === 4 ? ['', '', ''] : ['fout 1', 'fout 2', 'fout 3'], open: i % 5 === 4, audio: null }));
+    if (!S.regels('team').some(r => S.goedeRegel('team', r))) eigen.lijsten.team = Array.from({ length: 10 }, (_, i) => `Testvraag ${i + 1} | testantwoord ${i + 1} | fout 1 | fout 2 | fout 3`).join('\n');
     S.stand = S.nieuweStand();
-    S.inhoud.spelers.forEach((s, i) => { S.stand.drinkers[s.id] = i % 2 === 0; });
+    eigen.spelers.forEach((s, i) => { S.stand.drinkers[s.id] = drinkt[s.id] === undefined ? i % 2 === 0 : drinkt[s.id]; });
   };
   S.stopTest = () => { S.test = false; S.laadVariant(S.variant); };
 

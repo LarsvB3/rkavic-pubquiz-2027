@@ -75,7 +75,7 @@
 
   S.schermen.voorbereiden = {
     naam: 'voorbereiden',
-    render: () => `<section class="rk-voor"><nav class="rk-tabs">${TABS.map(([k, n]) => `<button data-act="tab" data-w="${k}" class="${tab() === k ? 'rk-actief' : ''}">${n}</button>`).join('')}<button data-act="ga" data-w="start">Klaar <kbd>Esc</kbd></button></nav><div class="rk-tabinhoud">${P[tab()]()}</div></section>`,
+    render: () => `<section class="rk-voor"><nav class="rk-tabs">${TABS.map(([k, n]) => `<button data-act="tab" data-w="${k}" class="${tab() === k ? 'rk-actief' : ''}">${n}</button>`).join('')}<button data-act="ga" data-w="start">Klaar <kbd>Esc</kbd></button></nav><div class="rk-tabinhoud">${S.test ? '<p class="rk-let"><b>Je zit in de testmodus.</b> Wat je hier verandert, wordt niet bewaard. Stop eerst de testmodus.</p>' : ''}${P[tab()]()}</div></section>`,
     weg: () => { openLijst = null; S.muziek.stop(300); },
     toets: e => { if (e.key === 'Escape') { S.ga('start'); return true; } },
     leider: () => ({ kop: 'Voorbereiden' }),

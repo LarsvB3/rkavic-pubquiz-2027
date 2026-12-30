@@ -631,7 +631,30 @@ def muziek(pw, b):
     A.wait_for_selector("text=Jullie antwoord: Speler 3.")
     past(h, "ken je team")
     foto(b, "team-open", h)
-    # testmodus werkt ook zonder eigen inhoud
+    # testmodus: met eigen spelers, poppetjes, teams, vragen en muziek, en er blijft niets van over
+    h.evaluate("""async()=>{const c=document.createElement('canvas');c.width=c.height=50;await SPEL.media.zet('kop',c.toDataURL());SPEL.inhoud.spelers[0].foto='kop';SPEL.inhoud.teams[0].naam='Team Eigen';SPEL.inhoud.muziekvragen[2].vraag='';SPEL.inhoud.muziekvragen[2].goed='';
+      SPEL.stand.drinkers.s1=true;SPEL.bewaarInhoud();SPEL.bewaar();SPEL.ga('start')}""")
+    alles = "JSON.stringify([localStorage['rkpq27.inhoud.v'],localStorage['rkpq27.stand.v']])"
+    voor = h.evaluate(alles)
+    h.click("[data-act=testAan][data-w='0']")
+    h.wait_for_selector(".rk-merk i")
+    r = h.evaluate("""()=>{const i=SPEL.inhoud,s=SPEL.stand;return [i.spelers.length===15&&i.spelers[0].naam==='Speler 1'&&SPEL.avatar(i.spelers[0]).includes('<img'),i.teams[0].naam==='Team Eigen',SPEL.regels('team')[0].startsWith('Wie is het langst?'),i.muziekvragen.filter(m=>m.audio).length===10,!!i.muziekvragen[2].vraag&&!!i.muziekvragen[2].goed,s.boek.length===0&&s.drinkers.s1===true]}""")
+    ok("testmodus gebruikt alles wat is ingevuld", all(r), r)
+    h.keyboard.press("l")
+    h.keyboard.press("a")
+    h.wait_for_timeout(300)
+    foto(b, "test-eigen", h)
+    h.evaluate("()=>{const p=HTMLMediaElement.prototype.play;window.gespeeld=[];HTMLMediaElement.prototype.play=function(){gespeeld.push(this);return p.call(this)}}")
+    h.evaluate("SPEL.ga('start')")
+    h.keyboard.press("3")
+    h.keyboard.press(" ")
+    h.wait_for_function("SPEL.muziek.bezig==='vraag'&&gespeeld.length&&!gespeeld.at(-1).paused")
+    ok("eigen muziek klinkt in de testmodus", True)
+    h.evaluate("()=>{SPEL.boek({team:SPEL.inhoud.teams[0].id,punten:5});SPEL.inhoud.spelers[1].naam='Weg';SPEL.bewaarInhoud();SPEL.ga('voorbereiden')}")
+    ok("voorbereiden waarschuwt in de testmodus", "niet bewaard" in h.inner_text(".rk-tabinhoud"))
+    h.evaluate("SPEL.ga('start')")
+    h.click("text=Testmodus stoppen")
+    ok("na de test is alles precies zoals ervoor", h.evaluate("!SPEL.test&&SPEL.inhoud.spelers[1].naam==='Speler 2'") and h.evaluate("JSON.parse(localStorage['rkpq27.inhoud.v'])") == json.loads(json.loads(voor)[0]) and h.evaluate("JSON.parse(localStorage['rkpq27.stand.v']).boek.length") == len(json.loads(json.loads(voor)[1])["boek"]))
     h.evaluate("SPEL.ga('start')")
     ok("geen dubbele bestanden zoek", h.evaluate("async()=>{for(const m of SPEL.inhoud.muziekvragen)if(m.audio&&!await SPEL.media.pak(m.audio.id))return false;return true}"))
 
